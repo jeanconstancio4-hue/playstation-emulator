@@ -1,0 +1,28 @@
+
+name: Diagnostico do projeto
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'playstation_emulator_etapa6.zip'
+      - '.github/workflows/diagnostico.yml'
+
+jobs:
+  analisar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Extrair projeto
+        run: |
+          unzip -o playstation_emulator_etapa6.zip -d projeto
+
+      - name: Mostrar estrutura dos arquivos
+        run: |
+          echo "=== ARQUIVOS DO PROJETO ==="
+          find projeto -maxdepth 5 -type f | sort
+          echo "=== PROCURANDO CONFIGURACOES ==="
+          find projeto -name "pubspec.yaml" -o -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "build.gradle" -o -name "build.gradle.kts"
