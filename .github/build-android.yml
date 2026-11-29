@@ -1,0 +1,51 @@
+
+name: Compilar APK Android
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Extrair projeto
+        run: |
+          unzip -o playstation_emulator_etapa6.zip -d projeto
+
+      - name: Preparar Android
+        working-directory: projeto/playstation_emulator
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.22.1" "ndk;27.0.12077973"
+          bash tools/prepare_android.sh
+          bash tools/fetch_core.sh
+
+      - name: Instalar dependencias
+        working-directory: projeto/playstation_emulator
+        run: flutter pub get
+
+      - name: Compilar APK
+        working-directory: projeto/playstation_emulator
+        run: flutter build apk --debug --target-platform android-arm64
+
+      - name: Salvar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: playstation-emulator-apk
+          path: projeto/playstation_emulator/build/app/outputs/flutter-apk/app-debug.apk
