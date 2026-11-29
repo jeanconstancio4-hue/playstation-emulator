@@ -26,3 +26,5 @@ jobs:
           find projeto -maxdepth 5 -type f | sort
           echo "=== PROCURANDO CONFIGURACOES ==="
           find projeto -name "pubspec.yaml" -o -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "build.gradle" -o -name "build.gradle.kts"
+                              echo "=== CONTEUDO DO SCRIPT ==="
+          cat projeto/playstation_emulator/tools/fetch_core.sh
