@@ -1,4 +1,3 @@
-
 name: Compilar APK Android
 
 on:
@@ -7,7 +6,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     steps:
       - name: Baixar repositorio
@@ -24,28 +23,43 @@ jobs:
         with:
           channel: stable
 
-      - name: Extrair projeto
+      - name: Extrair projeto 0.2.0
         run: |
-          unzip -o playstation_emulator_etapa6.zip -d projeto
+          test -f playstation_emulator_0.2.0_etapa1.zip
+          unzip -o playstation_emulator_0.2.0_etapa1.zip -d projeto
+          PROJECT_DIR="$(dirname "$(find projeto -name pubspec.yaml -print -quit)")"
+          if [ -z "$PROJECT_DIR" ] || [ ! -f "$PROJECT_DIR/pubspec.yaml" ]; then
+            echo "Nao foi encontrado pubspec.yaml no ZIP 0.2.0"
+            find projeto -maxdepth 4 -type f | head -100
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Projeto encontrado em: $PROJECT_DIR"
 
-      - name: Preparar Android
-        working-directory: projeto/playstation_emulator
+      - name: Preparar SDK Android
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.22.1" "ndk;27.0.12077973"
+
+      - name: Preparar bridge e baixar nucleo PCSX ReARMed
+        run: |
+          cd "$PROJECT_DIR"
           bash tools/prepare_android.sh
           bash tools/fetch_core.sh
 
-      - name: Instalar dependencias
-        working-directory: projeto/playstation_emulator
-        run: flutter pub get
+      - name: Instalar dependencias Flutter
+        run: |
+          cd "$PROJECT_DIR"
+          flutter pub get
 
-      - name: Compilar APK
-        working-directory: projeto/playstation_emulator
-        run: flutter build apk --debug --target-platform android-arm64
+      - name: Compilar APK Android ARM64
+        run: |
+          cd "$PROJECT_DIR"
+          flutter build apk --debug --target-platform android-arm64
 
       - name: Salvar APK
         uses: actions/upload-artifact@v4
         with:
-          name: playstation-emulator-apk
-          path: projeto/playstation_emulator/build/app/outputs/flutter-apk/app-debug.apk
+          name: playstation-emulator-0.2.0-apk
+          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
