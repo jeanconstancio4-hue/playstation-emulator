@@ -24,6 +24,8 @@ object Ps1Native {
     external fun start()
     external fun pause()
     external fun setInput(mask: Int)
+    external fun saveState(path: String): Boolean
+    external fun loadState(path: String): Boolean
     external fun stop()
     external fun lastError(): String
 }
