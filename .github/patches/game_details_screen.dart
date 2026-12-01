@@ -5,7 +5,6 @@ import '../models/game.dart';
 import '../state/app_scope.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
-import '../widgets/brand_title.dart';
 import '../widgets/content_width.dart';
 import '../widgets/game_cover.dart';
 import 'emulation_screen.dart';
