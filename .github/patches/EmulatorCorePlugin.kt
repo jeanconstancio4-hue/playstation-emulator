@@ -1,0 +1,153 @@
+package app.ps1core
+
+import android.content.Context
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.view.Surface
+import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import io.flutter.view.TextureRegistry
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
+
+/** Canal `playstation_emulator/core`: liga o Dart ao frontend libretro nativo. */
+class EmulatorCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
+    companion object {
+        const val CHANNEL = "playstation_emulator/core"
+    }
+
+    private lateinit var channel: MethodChannel
+    private lateinit var context: Context
+    private lateinit var textures: TextureRegistry
+    private val worker = Executors.newSingleThreadExecutor()
+    // Sempre aponta explicitamente para a thread principal do Android.
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private val nativeDir: String get() = context.applicationInfo.nativeLibraryDir
+
+    private var entry: TextureRegistry.SurfaceTextureEntry? = null
+    private var surface: Surface? = null
+
+    override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        context = binding.applicationContext
+        textures = binding.textureRegistry
+        channel = MethodChannel(binding.binaryMessenger, CHANNEL)
+        channel.setMethodCallHandler(this)
+    }
+
+    override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        channel.setMethodCallHandler(null)
+        worker.execute { releaseSession() }
+    }
+
+    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        worker.execute {
+            try {
+                handle(call, result)
+            } catch (e: Throwable) {
+                mainHandler.post { result.error("CORE_ERROR", e.message, null) }
+            }
+        }
+    }
+
+    /**
+     * TextureRegistry pertence ao embedding Flutter e deve ser acessado na
+     * thread principal. Chamá-lo a partir do executor de trabalho pode gerar
+     * "Can't create handler inside thread ... that has not called Looper.prepare()".
+     */
+    private fun <T> onMainThread(action: () -> T): T {
+        if (Looper.myLooper() == Looper.getMainLooper()) return action()
+
+        val latch = CountDownLatch(1)
+        val value = AtomicReference<T>()
+        val failure = AtomicReference<Throwable>()
+        mainHandler.post {
+            try {
+                value.set(action())
+            } catch (t: Throwable) {
+                failure.set(t)
+            } finally {
+                latch.countDown()
+            }
+        }
+        latch.await()
+        failure.get()?.let { throw it }
+        return value.get()
+    }
+
+    private fun ok(result: MethodChannel.Result, value: Any?) {
+        mainHandler.post { result.success(value) }
+    }
+
+    private fun fail(result: MethodChannel.Result, code: String, msg: String?) {
+        mainHandler.post { result.error(code, msg, null) }
+    }
+
+    private fun handle(call: MethodCall, result: MethodChannel.Result) {
+        val available = Ps1Native.ensureLoaded()
+        when (call.method) {
+            "getCoreInfo" -> {
+                val p = if (available) Ps1Native.probe(nativeDir) else null
+                ok(result, mapOf(
+                    "available" to (p != null),
+                    "name" to p?.getOrNull(0),
+                    "version" to p?.getOrNull(1),
+                    "abi" to Build.SUPPORTED_ABIS.firstOrNull(),
+                ))
+            }
+            "loadGame" -> {
+                val path = call.argument<String>("path")
+                if (path == null) return fail(result, "BAD_ARGS", "path ausente")
+                if (!available || Ps1Native.probe(nativeDir) == null) {
+                    return fail(result, "CORE_NOT_AVAILABLE", "libps1core.so não encontrada.")
+                }
+                releaseSession()
+                val system = File(context.filesDir, "system").apply { mkdirs() }
+                val saves = File(context.filesDir, "saves").apply { mkdirs() }
+                Ps1Native.init(system.absolutePath, saves.absolutePath, nativeDir)
+
+                // A criação do registro de textura é feita na main thread.
+                val e = onMainThread { textures.createSurfaceTexture() }
+                val s = Surface(e.surfaceTexture())
+                entry = e
+                surface = s
+                Ps1Native.setSurface(s)
+                if (!Ps1Native.loadGame(path)) {
+                    val msg = Ps1Native.lastError()
+                    releaseSession()
+                    return fail(result, "LOAD_FAILED", msg)
+                }
+                val v = Ps1Native.videoInfo()
+                ok(result, mapOf(
+                    "textureId" to e.id(),
+                    "width" to v[0].toInt(),
+                    "height" to v[1].toInt(),
+                    "aspectRatio" to v[2],
+                ))
+            }
+            "start" -> { Ps1Native.start(); ok(result, null) }
+            "pause" -> { Ps1Native.pause(); ok(result, null) }
+            "stop" -> { releaseSession(); ok(result, null) }
+            else -> mainHandler.post { result.notImplemented() }
+        }
+    }
+
+    private fun releaseSession() {
+        if (Ps1Native.ensureLoaded()) {
+            Ps1Native.stop()
+            Ps1Native.setSurface(null)
+        }
+        val oldSurface = surface
+        val oldEntry = entry
+        surface = null
+        entry = null
+        onMainThread {
+            oldSurface?.release()
+            oldEntry?.release()
+        }
+    }
+}
