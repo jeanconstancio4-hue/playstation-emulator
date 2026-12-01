@@ -19,12 +19,13 @@ class GameDetailsScreen extends StatelessWidget {
     final state = context.appState;
     final s = state.strings;
     final game = state.gameById(gameId);
-    if (game == null) return Scaffold(appBar: AppBar(bottom: const AccentStripe()));
+    if (game == null) return Scaffold(appBar: AppBar());
 
     return Scaffold(
       appBar: AppBar(
         title: Text(game.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        bottom: const AccentStripe(),
+        elevation: 0,
+        scrolledUnderElevation: 0,
       ),
       body: LayoutBuilder(builder: (context, constraints) {
         final wide = constraints.maxWidth >= 720;
