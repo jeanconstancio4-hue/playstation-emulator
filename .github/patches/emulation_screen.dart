@@ -66,7 +66,8 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
           child: Column(
@@ -141,7 +142,7 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
                               );
                               if (confirm == true) {
                                 await _core.deleteSave(widget.game.filePath, slot);
-                                if (mounted) setState(() {});
+                                if (mounted) setSheetState(() {});
                               }
                             } : null,
                           ),
@@ -152,6 +153,7 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
                 ),
             ],
           ),
+        ),
         ),
       ),
     );
