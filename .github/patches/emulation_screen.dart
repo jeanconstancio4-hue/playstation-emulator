@@ -22,7 +22,7 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
   static const int _b = 0; // Cross
   static const int _y = 1; // Square
   static const int _select = 2;
-  static const int _start = 3;
+  static const int _startButton = 3;
   static const int _up = 4;
   static const int _down = 5;
   static const int _left = 6;
@@ -162,7 +162,7 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
                             Row(mainAxisSize: MainAxisSize.min, children: [
                               _touchButton('SELECT', _select, size: 48, fontSize: 9),
                               const SizedBox(width: 10),
-                              _touchButton('START', _start, size: 48, fontSize: 9),
+                              _touchButton('START', _startButton, size: 48, fontSize: 9),
                             ]),
                             const SizedBox(height: 8),
                             _actionPad(),
