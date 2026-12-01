@@ -31,9 +31,11 @@ abstract class EmulatorCore {
   Future<void> start();
   Future<void> pause();
   Future<void> setInput(int mask);
-  Future<void> saveState(String gamePath);
-  Future<void> loadState(String gamePath);
+  Future<void> saveState(String gamePath, int slot);
+  Future<void> loadState(String gamePath, int slot);
   Future<DateTime?> getLastExit(String gamePath);
+  Future<bool> hasSave(String gamePath, int slot);
+  Future<void> deleteSave(String gamePath, int slot);
   Future<void> stop();
 }
 
@@ -51,11 +53,15 @@ class UnavailableEmulatorCore implements EmulatorCore {
   @override
   Future<void> setInput(int mask) async => _fail();
   @override
-  Future<void> saveState(String gamePath) async => _fail();
+  Future<void> saveState(String gamePath, int slot) async => _fail();
   @override
-  Future<void> loadState(String gamePath) async => _fail();
+  Future<void> loadState(String gamePath, int slot) async => _fail();
   @override
   Future<DateTime?> getLastExit(String gamePath) async => null;
+  @override
+  Future<bool> hasSave(String gamePath, int slot) async => false;
+  @override
+  Future<void> deleteSave(String gamePath, int slot) async => _fail();
   @override
   Future<void> stop() async => _fail();
 }
@@ -112,14 +118,18 @@ class MethodChannelEmulatorCore implements EmulatorCore {
   @override
   Future<void> setInput(int mask) => _call<void>('setInput', {'mask': mask});
   @override
-  Future<void> saveState(String gamePath) => _call<void>('saveState', {'path': gamePath});
+  Future<void> saveState(String gamePath, int slot) => _call<void>('saveState', {'path': gamePath, 'slot': slot});
   @override
-  Future<void> loadState(String gamePath) => _call<void>('loadState', {'path': gamePath});
+  Future<void> loadState(String gamePath, int slot) => _call<void>('loadState', {'path': gamePath, 'slot': slot});
   @override
   Future<DateTime?> getLastExit(String gamePath) async {
     final millis = await _call<int>('getLastExit', {'path': gamePath});
     return millis == null || millis <= 0 ? null : DateTime.fromMillisecondsSinceEpoch(millis);
   }
+  @override
+  Future<bool> hasSave(String gamePath, int slot) async => (await _call<bool>('hasSave', {'path': gamePath, 'slot': slot})) ?? false;
+  @override
+  Future<void> deleteSave(String gamePath, int slot) => _call<void>('deleteSave', {'path': gamePath, 'slot': slot});
   @override
   Future<void> stop() => _call<void>('stop');
 }
