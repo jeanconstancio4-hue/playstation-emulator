@@ -131,6 +131,11 @@ class EmulatorCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
             "start" -> { Ps1Native.start(); ok(result, null) }
             "pause" -> { Ps1Native.pause(); ok(result, null) }
+            "setInput" -> {
+                val mask = call.argument<Number>("mask")?.toInt() ?: 0
+                Ps1Native.setInput(mask)
+                ok(result, null)
+            }
             "stop" -> { releaseSession(); ok(result, null) }
             else -> mainHandler.post { result.notImplemented() }
         }
