@@ -12,6 +12,8 @@
 #include <cstdarg>
 #include <cstdint>
 #include <cstring>
+#include <fstream>
+#include <vector>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -43,6 +45,9 @@ struct CoreApi {
   void (*retro_set_input_state)(retro_input_state_t);
   bool (*retro_load_game)(const retro_game_info*); void (*retro_unload_game)();
   void (*retro_run)();
+  size_t (*retro_serialize_size)() = nullptr;
+  bool (*retro_serialize)(void*, size_t) = nullptr;
+  bool (*retro_unserialize)(const void*, size_t) = nullptr;
 };
 struct State {
   CoreApi api{}; void* handle = nullptr;
@@ -52,7 +57,7 @@ struct State {
   retro_pixel_format pixelFormat = RETRO_PIXEL_FORMAT_0RGB1555;
   retro_system_av_info av{}; bool gameLoaded = false, coreInited = false;
   std::thread thread; std::atomic<bool> running{false}, paused{true};
-  std::mutex mu; std::condition_variable cv; AAudioStream* audio = nullptr;
+  std::mutex mu; std::mutex coreMu; std::condition_variable cv; AAudioStream* audio = nullptr;
   std::atomic<uint32_t> inputMask{0};
 };
 State g;
@@ -66,6 +71,9 @@ bool loadApi(void* h, CoreApi& a) {
   SYM(retro_set_input_poll) SYM(retro_set_input_state)
   SYM(retro_load_game) SYM(retro_unload_game) SYM(retro_run)
 #undef SYM
+  a.retro_serialize_size = reinterpret_cast<decltype(a.retro_serialize_size)>(dlsym(h, "retro_serialize_size"));
+  a.retro_serialize = reinterpret_cast<decltype(a.retro_serialize)>(dlsym(h, "retro_serialize"));
+  a.retro_unserialize = reinterpret_cast<decltype(a.retro_unserialize)>(dlsym(h, "retro_unserialize"));
   return true;
 }
 void RETRO_CALLCONV on_log(enum retro_log_level level, const char* fmt, ...) {
@@ -134,7 +142,7 @@ void runLoop() {
   while (g.running) {
     { std::unique_lock<std::mutex> lk(g.mu); g.cv.wait(lk, [] { return !g.paused || !g.running; }); next = clk::now(); }
     while (g.running && !g.paused) {
-      g.api.retro_run();
+      { std::lock_guard<std::mutex> coreLock(g.coreMu); g.api.retro_run(); }
       if (!g.audio) { next += frame; std::this_thread::sleep_until(next); }
     }
   }
@@ -212,6 +220,36 @@ JNIEXPORT void JNICALL Java_app_ps1core_Ps1Native_pause(JNIEnv*, jobject) {
 }
 JNIEXPORT void JNICALL Java_app_ps1core_Ps1Native_setInput(JNIEnv*, jobject, jint mask) {
   g.inputMask.store(static_cast<uint32_t>(mask), std::memory_order_relaxed);
+}
+JNIEXPORT jboolean JNICALL Java_app_ps1core_Ps1Native_saveState(JNIEnv* env, jobject, jstring jpath) {
+  if (!g.gameLoaded || !g.api.retro_serialize_size || !g.api.retro_serialize) return JNI_FALSE;
+  std::lock_guard<std::mutex> lock(g.coreMu);
+  const size_t size = g.api.retro_serialize_size();
+  if (size == 0 || size > 256u * 1024u * 1024u) return JNI_FALSE;
+  std::vector<uint8_t> data(size);
+  if (!g.api.retro_serialize(data.data(), data.size())) return JNI_FALSE;
+  const std::string path = jstr(env, jpath);
+  std::ofstream out(path, std::ios::binary | std::ios::trunc);
+  if (!out) return JNI_FALSE;
+  out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+  return out.good() ? JNI_TRUE : JNI_FALSE;
+}
+JNIEXPORT jboolean JNICALL Java_app_ps1core_Ps1Native_loadState(JNIEnv* env, jobject, jstring jpath) {
+  if (!g.gameLoaded || !g.api.retro_serialize_size || !g.api.retro_unserialize) return JNI_FALSE;
+  std::lock_guard<std::mutex> lock(g.coreMu);
+  const size_t expected = g.api.retro_serialize_size();
+  if (expected == 0 || expected > 256u * 1024u * 1024u) return JNI_FALSE;
+  const std::string path = jstr(env, jpath);
+  std::ifstream in(path, std::ios::binary);
+  if (!in) return JNI_FALSE;
+  in.seekg(0, std::ios::end);
+  const auto length = in.tellg();
+  if (length <= 0 || static_cast<size_t>(length) != expected) return JNI_FALSE;
+  in.seekg(0, std::ios::beg);
+  std::vector<uint8_t> data(expected);
+  in.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(data.size()));
+  if (!in) return JNI_FALSE;
+  return g.api.retro_unserialize(data.data(), data.size()) ? JNI_TRUE : JNI_FALSE;
 }
 JNIEXPORT void JNICALL Java_app_ps1core_Ps1Native_stop(JNIEnv*, jobject) { stopInternal(); }
 JNIEXPORT jstring JNICALL Java_app_ps1core_Ps1Native_lastError(JNIEnv* env, jobject) {
