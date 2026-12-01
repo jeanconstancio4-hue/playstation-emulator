@@ -31,6 +31,9 @@ abstract class EmulatorCore {
   Future<void> start();
   Future<void> pause();
   Future<void> setInput(int mask);
+  Future<void> saveState(String gamePath);
+  Future<void> loadState(String gamePath);
+  Future<DateTime?> getLastExit(String gamePath);
   Future<void> stop();
 }
 
@@ -47,6 +50,12 @@ class UnavailableEmulatorCore implements EmulatorCore {
   Future<void> pause() async => _fail();
   @override
   Future<void> setInput(int mask) async => _fail();
+  @override
+  Future<void> saveState(String gamePath) async => _fail();
+  @override
+  Future<void> loadState(String gamePath) async => _fail();
+  @override
+  Future<DateTime?> getLastExit(String gamePath) async => null;
   @override
   Future<void> stop() async => _fail();
 }
@@ -102,6 +111,15 @@ class MethodChannelEmulatorCore implements EmulatorCore {
   Future<void> pause() => _call<void>('pause');
   @override
   Future<void> setInput(int mask) => _call<void>('setInput', {'mask': mask});
+  @override
+  Future<void> saveState(String gamePath) => _call<void>('saveState', {'path': gamePath});
+  @override
+  Future<void> loadState(String gamePath) => _call<void>('loadState', {'path': gamePath});
+  @override
+  Future<DateTime?> getLastExit(String gamePath) async {
+    final millis = await _call<int>('getLastExit', {'path': gamePath});
+    return millis == null || millis <= 0 ? null : DateTime.fromMillisecondsSinceEpoch(millis);
+  }
   @override
   Future<void> stop() => _call<void>('stop');
 }
