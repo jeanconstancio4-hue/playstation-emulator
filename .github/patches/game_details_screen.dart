@@ -22,18 +22,6 @@ class GameDetailsScreen extends StatelessWidget {
     if (game == null) return Scaffold(appBar: AppBar(bottom: const AccentStripe()));
 
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 48,
-        title: Text(game.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18)),
-        bottom: const AccentStripe(),
-        actions: [
-          IconButton(
-            tooltip: game.isFavorite ? s.removeFavorite : s.addFavorite,
-            icon: Icon(game.isFavorite ? Icons.star_rounded : Icons.star_outline_rounded),
-            onPressed: () => state.toggleFavorite(game.id),
-          ),
-        ],
-      ),
       body: LayoutBuilder(builder: (context, constraints) {
         final wide = constraints.maxWidth >= 720;
         if (wide) {
@@ -130,11 +118,10 @@ class _GameInfo extends StatelessWidget {
             final exit = snapshot.data;
             final value = snapshot.connectionState != ConnectionState.done
                 ? 'Carregando…'
-                : exit == null ? 'Ainda não jogado' : '${formatDate(exit, state.language)} às ${exit.hour.toString().padLeft(2, '0')}:${exit.minute.toString().padLeft(2, '0')}';
+                : exit == null ? 'Ainda não jogado' : formatDate(exit, state.language);
             return _InfoRow(label: 'Última saída', value: value);
           },
         ),
-        _InfoRow(label: s.detailsFile, value: game.filePath, selectable: true),
       ]),
     );
     final warning = state.isMissing(game.id)
