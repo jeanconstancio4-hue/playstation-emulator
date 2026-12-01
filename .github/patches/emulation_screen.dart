@@ -124,20 +124,20 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
     return Column(mainAxisSize: MainAxisSize.min, children: [
       _touchButton('▲', _up, size: 48, fontSize: 20),
       Row(mainAxisSize: MainAxisSize.min, children: [
-        _touchButton('◀', _left, size: 43, fontSize: 18),
+        _touchButton('◀', _left, size: 48, fontSize: 20),
         const SizedBox(width: gap),
-        _touchButton('▶', _right, size: 43, fontSize: 18),
+        _touchButton('▶', _right, size: 48, fontSize: 20),
       ]),
-      _touchButton('▼', _down, size: 43, fontSize: 18),
+      _touchButton('▼', _down, size: 48, fontSize: 20),
     ]);
   }
 
   Widget _actionPad() {
     return SizedBox(width: 158, height: 158, child: Stack(children: [
       Positioned(left: 0, top: 49, child: _touchButton('□', _y, size: 58, fontSize: 24)),
-      Positioned(right: 0, top: 49, child: _touchButton('○', _a, size: 52, fontSize: 22)),
-      Positioned(left: 45, top: 0, child: _touchButton('△', _x, size: 52, fontSize: 22)),
-      Positioned(left: 45, bottom: 0, child: _touchButton('✕', _b, size: 52, fontSize: 22)),
+      Positioned(right: 0, top: 49, child: _touchButton('○', _a, size: 58, fontSize: 24)),
+      Positioned(left: 45, top: 0, child: _touchButton('△', _x, size: 58, fontSize: 24)),
+      Positioned(left: 45, bottom: 0, child: _touchButton('✕', _b, size: 58, fontSize: 24)),
     ]));
   }
 
@@ -214,7 +214,7 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
                                   Row(mainAxisSize: MainAxisSize.min, children: [
                                     _touchButton('SELECT', _select, size: 54, fontSize: 10),
                                     const SizedBox(width: 10),
-                                    _touchButton('START', _startButton, size: 48, fontSize: 9),
+                                    _touchButton('START', _startButton, size: 54, fontSize: 10),
                                   ]),
                                   const SizedBox(height: 8),
                                   _actionPad(),
