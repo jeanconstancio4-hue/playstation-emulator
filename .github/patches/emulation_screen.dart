@@ -1,0 +1,212 @@
+import 'package:flutter/material.dart';
+
+import '../emulation/emulator_core.dart';
+import '../models/game.dart';
+import '../state/app_scope.dart';
+
+/// Tela de jogo com controles táteis conectados ao joypad libretro.
+class EmulationScreen extends StatefulWidget {
+  const EmulationScreen({super.key, required this.game});
+  final Game game;
+  @override
+  State<EmulationScreen> createState() => _EmulationScreenState();
+}
+
+class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingObserver {
+  final EmulatorCore _core = defaultEmulatorCore;
+  EmulatorSession? _session;
+  String? _error;
+  int _inputMask = 0;
+
+  // IDs padrão RETRO_DEVICE_ID_JOYPAD da API libretro.
+  static const int _b = 0; // Cross
+  static const int _y = 1; // Square
+  static const int _select = 2;
+  static const int _start = 3;
+  static const int _up = 4;
+  static const int _down = 5;
+  static const int _left = 6;
+  static const int _right = 7;
+  static const int _a = 8; // Circle
+  static const int _x = 9; // Triangle
+  static const int _l1 = 10;
+  static const int _r1 = 11;
+  static const int _l2 = 12;
+  static const int _r2 = 13;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _start();
+  }
+
+  Future<void> _start() async {
+    try {
+      final session = await _core.loadGame(widget.game.filePath);
+      await _core.start();
+      if (mounted) setState(() => _session = session);
+    } on EmulatorCoreException catch (e) {
+      if (mounted) setState(() => _error = e.message ?? e.code);
+    }
+  }
+
+  void _button(int id, bool down) {
+    final next = down ? (_inputMask | (1 << id)) : (_inputMask & ~(1 << id));
+    if (next == _inputMask) return;
+    setState(() => _inputMask = next);
+    _core.setInput(next).catchError((Object _) {});
+  }
+
+  void _clearInput() {
+    if (_inputMask == 0) return;
+    setState(() => _inputMask = 0);
+    _core.setInput(0).catchError((Object _) {});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_session == null) return;
+    if (state == AppLifecycleState.resumed) {
+      _core.start().catchError((Object _) {});
+    } else if (state == AppLifecycleState.paused) {
+      _clearInput();
+      _core.pause().catchError((Object _) {});
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _core.setInput(0).catchError((Object _) {});
+    _core.stop().catchError((Object _) {});
+    super.dispose();
+  }
+
+  Widget _touchButton(String label, int id, {double size = 54, double fontSize = 17}) {
+    return _TouchButton(
+      label: label,
+      size: size,
+      fontSize: fontSize,
+      onChanged: (down) => _button(id, down),
+    );
+  }
+
+  Widget _directionPad() {
+    const gap = 5.0;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      _touchButton('▲', _up, size: 43, fontSize: 18),
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        _touchButton('◀', _left, size: 43, fontSize: 18),
+        const SizedBox(width: gap),
+        _touchButton('▶', _right, size: 43, fontSize: 18),
+      ]),
+      _touchButton('▼', _down, size: 43, fontSize: 18),
+    ]);
+  }
+
+  Widget _actionPad() {
+    return SizedBox(width: 142, height: 142, child: Stack(children: [
+      Positioned(left: 0, top: 49, child: _touchButton('□', _y, size: 52, fontSize: 22)),
+      Positioned(right: 0, top: 49, child: _touchButton('○', _a, size: 52, fontSize: 22)),
+      Positioned(left: 45, top: 0, child: _touchButton('△', _x, size: 52, fontSize: 22)),
+      Positioned(left: 45, bottom: 0, child: _touchButton('✕', _b, size: 52, fontSize: 22)),
+    ]));
+  }
+
+  Widget _shoulder(String label, int id) => _touchButton(label, id, size: 48, fontSize: 13);
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.appState.strings;
+    final session = _session;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        title: Text(widget.game.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          IconButton(
+            tooltip: s.stopGame,
+            icon: const Icon(Icons.stop_rounded),
+            onPressed: () { _clearInput(); Navigator.of(context).maybePop(); },
+          ),
+        ],
+      ),
+      body: _error != null
+          ? Center(child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text('${s.playFailed}\n\n$_error', textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70)),
+            ))
+          : session == null
+              ? const Center(child: CircularProgressIndicator())
+              : Stack(fit: StackFit.expand, children: [
+                  Center(
+                    child: AspectRatio(
+                      aspectRatio: session.aspectRatio,
+                      child: Texture(textureId: session.textureId),
+                    ),
+                  ),
+                  SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                      child: Column(children: [
+                        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                          Row(children: [_shoulder('L2', _l2), const SizedBox(width: 6), _shoulder('L1', _l1)]),
+                          Row(children: [_shoulder('R1', _r1), const SizedBox(width: 6), _shoulder('R2', _r2)]),
+                        ]),
+                        const Spacer(),
+                        Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                          _directionPad(),
+                          Column(mainAxisSize: MainAxisSize.min, children: [
+                            Row(mainAxisSize: MainAxisSize.min, children: [
+                              _touchButton('SELECT', _select, size: 48, fontSize: 9),
+                              const SizedBox(width: 10),
+                              _touchButton('START', _start, size: 48, fontSize: 9),
+                            ]),
+                            const SizedBox(height: 8),
+                            _actionPad(),
+                          ]),
+                        ]),
+                      ]),
+                    ),
+                  ),
+                ]),
+    );
+  }
+}
+
+class _TouchButton extends StatelessWidget {
+  const _TouchButton({
+    required this.label,
+    required this.size,
+    required this.fontSize,
+    required this.onChanged,
+  });
+  final String label;
+  final double size;
+  final double fontSize;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => onChanged(true),
+      onTapUp: (_) => onChanged(false),
+      onTapCancel: () => onChanged(false),
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.blueGrey.withValues(alpha: 0.62),
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white70, width: 1.2),
+        ),
+        child: Text(label, textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: fontSize)),
+      ),
+    );
+  }
+}
