@@ -41,14 +41,6 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Projeto encontrado em: $PROJECT_DIR"
 
-      - name: Disponibilizar codigo-fonte para integrar controles
-        uses: actions/upload-artifact@v4
-        with:
-          name: source-code-0.2.0-inspection
-          path: ${{ env.PROJECT_DIR }}/
-          if-no-files-found: error
-          retention-days: 3
-
       - name: Aplicar correção de thread da textura Flutter
         run: |
           mkdir -p "$PROJECT_DIR/android_overlay/kotlin/app/ps1core"
