@@ -23,7 +23,8 @@ class GameDetailsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(game.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        toolbarHeight: 48,
+        title: Text(game.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18)),
         bottom: const AccentStripe(),
         actions: [
           IconButton(
@@ -124,7 +125,16 @@ class _GameInfo extends StatelessWidget {
         _InfoRow(label: s.detailsFormat, value: game.format),
         _InfoRow(label: s.detailsSize, value: formatBytes(game.sizeBytes)),
         _InfoRow(label: s.detailsAdded, value: formatDate(game.addedAt, state.language)),
-        _InfoRow(label: s.detailsLastOpened, value: last == null ? '—' : formatDate(last, state.language)),
+        FutureBuilder<DateTime?>(
+          future: defaultEmulatorCore.getLastExit(game.filePath),
+          builder: (context, snapshot) {
+            final exit = snapshot.data;
+            final value = snapshot.connectionState != ConnectionState.done
+                ? 'Carregando…'
+                : exit == null ? 'Ainda não jogado' : '${formatDate(exit, state.language)} às ${exit.hour.toString().padLeft(2, '0')}:${exit.minute.toString().padLeft(2, '0')}';
+            return _InfoRow(label: 'Última saída', value: value);
+          },
+        ),
         _InfoRow(label: s.detailsFile, value: game.filePath, selectable: true),
       ]),
     );
