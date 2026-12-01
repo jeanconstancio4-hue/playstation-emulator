@@ -60,6 +60,30 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
     _core.setInput(next).catchError((Object _) {});
   }
 
+  Future<void> _saveGameState() async {
+    try {
+      await _core.pause();
+      await _core.saveState(widget.game.filePath);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Partida salva com sucesso.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Falha ao salvar: $e')));
+    } finally {
+      if (mounted) await _core.start();
+    }
+  }
+
+  Future<void> _loadGameState() async {
+    try {
+      await _core.pause();
+      await _core.loadState(widget.game.filePath);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Save carregado.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Falha ao carregar: $e')));
+    } finally {
+      if (mounted) await _core.start();
+    }
+  }
+
   void _clearInput() {
     if (_inputMask == 0) return;
     setState(() => _inputMask = 0);
@@ -98,7 +122,7 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
   Widget _directionPad() {
     const gap = 5.0;
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      _touchButton('▲', _up, size: 43, fontSize: 18),
+      _touchButton('▲', _up, size: 48, fontSize: 20),
       Row(mainAxisSize: MainAxisSize.min, children: [
         _touchButton('◀', _left, size: 43, fontSize: 18),
         const SizedBox(width: gap),
@@ -109,15 +133,15 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
   }
 
   Widget _actionPad() {
-    return SizedBox(width: 142, height: 142, child: Stack(children: [
-      Positioned(left: 0, top: 49, child: _touchButton('□', _y, size: 52, fontSize: 22)),
+    return SizedBox(width: 158, height: 158, child: Stack(children: [
+      Positioned(left: 0, top: 49, child: _touchButton('□', _y, size: 58, fontSize: 24)),
       Positioned(right: 0, top: 49, child: _touchButton('○', _a, size: 52, fontSize: 22)),
       Positioned(left: 45, top: 0, child: _touchButton('△', _x, size: 52, fontSize: 22)),
       Positioned(left: 45, bottom: 0, child: _touchButton('✕', _b, size: 52, fontSize: 22)),
     ]));
   }
 
-  Widget _shoulder(String label, int id) => _touchButton(label, id, size: 48, fontSize: 13);
+  Widget _shoulder(String label, int id) => _touchButton(label, id, size: 54, fontSize: 14);
 
   @override
   Widget build(BuildContext context) {
@@ -161,10 +185,19 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
                                   const SizedBox(width: 6),
                                   _shoulder('R2', _r2),
                                   const SizedBox(width: 10),
+                                  PopupMenuButton<String>(
+                                    tooltip: 'Salvar ou carregar partida',
+                                    icon: const Icon(Icons.save_outlined, color: Colors.white, size: 27),
+                                    onSelected: (value) => value == 'save' ? _saveGameState() : _loadGameState(),
+                                    itemBuilder: (context) => const [
+                                      PopupMenuItem(value: 'save', child: Text('Salvar partida')),
+                                      PopupMenuItem(value: 'load', child: Text('Carregar save')),
+                                    ],
+                                  ),
                                   _TouchButton(
                                     label: 'Ⅱ',
-                                    size: 42,
-                                    fontSize: 18,
+                                    size: 47,
+                                    fontSize: 19,
                                     onChanged: (down) {
                                       if (down) {
                                         _clearInput();
@@ -179,7 +212,7 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
                                 _directionPad(),
                                 Column(mainAxisSize: MainAxisSize.min, children: [
                                   Row(mainAxisSize: MainAxisSize.min, children: [
-                                    _touchButton('SELECT', _select, size: 48, fontSize: 9),
+                                    _touchButton('SELECT', _select, size: 54, fontSize: 10),
                                     const SizedBox(width: 10),
                                     _touchButton('START', _startButton, size: 48, fontSize: 9),
                                   ]),
