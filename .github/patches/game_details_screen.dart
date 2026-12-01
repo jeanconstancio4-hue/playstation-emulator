@@ -22,6 +22,10 @@ class GameDetailsScreen extends StatelessWidget {
     if (game == null) return Scaffold(appBar: AppBar(bottom: const AccentStripe()));
 
     return Scaffold(
+      appBar: AppBar(
+        title: Text(game.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        bottom: const AccentStripe(),
+      ),
       body: LayoutBuilder(builder: (context, constraints) {
         final wide = constraints.maxWidth >= 720;
         if (wide) {
