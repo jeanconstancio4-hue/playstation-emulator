@@ -10,6 +10,7 @@ on:
       - '.github/patches/emulator_core.dart'
       - '.github/patches/emulation_screen.dart'
       - '.github/patches/Ps1Native.kt'
+      - '.github/patches/MainActivity.kt'
       - '.github/patches/ps1_frontend.cpp'
 
 jobs:
@@ -51,6 +52,7 @@ jobs:
           cp .github/patches/EmulatorCorePlugin.kt "$PROJECT_DIR/android_overlay/kotlin/app/ps1core/EmulatorCorePlugin.kt"
           grep -q 'onMainThread { textures.createSurfaceTexture() }' "$PROJECT_DIR/android_overlay/kotlin/app/ps1core/EmulatorCorePlugin.kt"
           cp .github/patches/Ps1Native.kt "$PROJECT_DIR/android_overlay/kotlin/app/ps1core/Ps1Native.kt"
+          cp .github/patches/MainActivity.kt "$PROJECT_DIR/android_overlay/kotlin/MainActivity.kt"
           cp .github/patches/ps1_frontend.cpp "$PROJECT_DIR/android_overlay/cpp/ps1_frontend.cpp"
           cp .github/patches/emulator_core.dart "$PROJECT_DIR/lib/emulation/emulator_core.dart"
           cp .github/patches/emulation_screen.dart "$PROJECT_DIR/lib/screens/emulation_screen.dart"
