@@ -113,7 +113,6 @@ class _GameInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.appState;
     final s = state.strings;
-    final last = game.lastOpenedAt;
     final details = Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -172,9 +171,6 @@ class _GameInfo extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(game.title, maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AppColors.charcoal)),
-          const SizedBox(height: 10),
           Expanded(child: SingleChildScrollView(child: Column(children: [details, warning]))),
           const SizedBox(height: 8),
           actions,
