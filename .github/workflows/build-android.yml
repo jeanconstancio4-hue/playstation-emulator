@@ -7,6 +7,10 @@ on:
       - 'playstation_emulator_0.2.0_etapa1.zip'
       - '.github/workflows/build-android.yml'
       - '.github/patches/EmulatorCorePlugin.kt'
+      - '.github/patches/emulator_core.dart'
+      - '.github/patches/emulation_screen.dart'
+      - '.github/patches/Ps1Native.kt'
+      - '.github/patches/ps1_frontend.cpp'
 
 jobs:
   build:
@@ -46,6 +50,13 @@ jobs:
           mkdir -p "$PROJECT_DIR/android_overlay/kotlin/app/ps1core"
           cp .github/patches/EmulatorCorePlugin.kt "$PROJECT_DIR/android_overlay/kotlin/app/ps1core/EmulatorCorePlugin.kt"
           grep -q 'onMainThread { textures.createSurfaceTexture() }' "$PROJECT_DIR/android_overlay/kotlin/app/ps1core/EmulatorCorePlugin.kt"
+          cp .github/patches/Ps1Native.kt "$PROJECT_DIR/android_overlay/kotlin/app/ps1core/Ps1Native.kt"
+          cp .github/patches/ps1_frontend.cpp "$PROJECT_DIR/android_overlay/cpp/ps1_frontend.cpp"
+          cp .github/patches/emulator_core.dart "$PROJECT_DIR/lib/emulation/emulator_core.dart"
+          cp .github/patches/emulation_screen.dart "$PROJECT_DIR/lib/screens/emulation_screen.dart"
+          sed -i "s/^version: .*/version: 0.3.0+3/" "$PROJECT_DIR/pubspec.yaml"
+          grep -q "external fun setInput(mask: Int)" "$PROJECT_DIR/android_overlay/kotlin/app/ps1core/Ps1Native.kt"
+          grep -q "RETRO_DEVICE_ID_JOYPAD" "$PROJECT_DIR/android_overlay/cpp/ps1_frontend.cpp"
 
       - name: Preparar SDK Android
         run: |
@@ -76,6 +87,6 @@ jobs:
       - name: Salvar APK
         uses: actions/upload-artifact@v4
         with:
-          name: playstation-emulator-0.2.1-apk
+          name: playstation-emulator-0.3.0-apk
           path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
