@@ -31,6 +31,14 @@ class EmulatorCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private var entry: TextureRegistry.SurfaceTextureEntry? = null
     private var surface: Surface? = null
+    private var activeGamePath: String? = null
+
+    private fun stateFile(path: String): File {
+        val key = Integer.toHexString(path.hashCode())
+        return File(File(context.filesDir, "states").apply { mkdirs() }, "$key.state")
+    }
+
+    private fun exitKey(path: String) = "exit_${Integer.toHexString(path.hashCode())}"
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
@@ -121,6 +129,7 @@ class EmulatorCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                     releaseSession()
                     return fail(result, "LOAD_FAILED", msg)
                 }
+                activeGamePath = path
                 val v = Ps1Native.videoInfo()
                 ok(result, mapOf(
                     "textureId" to e.id(),
@@ -136,12 +145,34 @@ class EmulatorCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 Ps1Native.setInput(mask)
                 ok(result, null)
             }
+            "saveState" -> {
+                val path = call.argument<String>("path") ?: return fail(result, "BAD_ARGS", "path ausente")
+                if (!Ps1Native.saveState(stateFile(path).absolutePath)) return fail(result, "SAVE_FAILED", "O núcleo não conseguiu salvar o estado.")
+                ok(result, null)
+            }
+            "loadState" -> {
+                val path = call.argument<String>("path") ?: return fail(result, "BAD_ARGS", "path ausente")
+                val file = stateFile(path)
+                if (!file.exists()) return fail(result, "NO_SAVE", "Ainda não existe um save para este jogo.")
+                if (!Ps1Native.loadState(file.absolutePath)) return fail(result, "LOAD_STATE_FAILED", "Não foi possível carregar o save.")
+                ok(result, null)
+            }
+            "getLastExit" -> {
+                val path = call.argument<String>("path") ?: return fail(result, "BAD_ARGS", "path ausente")
+                val value = context.getSharedPreferences("game_sessions", Context.MODE_PRIVATE).getLong(exitKey(path), 0L)
+                ok(result, value)
+            }
             "stop" -> { releaseSession(); ok(result, null) }
             else -> mainHandler.post { result.notImplemented() }
         }
     }
 
     private fun releaseSession() {
+        activeGamePath?.let { path ->
+            context.getSharedPreferences("game_sessions", Context.MODE_PRIVATE)
+                .edit().putLong(exitKey(path), System.currentTimeMillis()).apply()
+        }
+        activeGamePath = null
         if (Ps1Native.ensureLoaded()) {
             Ps1Native.stop()
             Ps1Native.setSurface(null)
