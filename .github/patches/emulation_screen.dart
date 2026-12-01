@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../emulation/emulator_core.dart';
 import '../models/game.dart';
@@ -38,6 +39,7 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _start();
   }
 
@@ -78,6 +80,7 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _core.setInput(0).catchError((Object _) {});
     _core.stop().catchError((Object _) {});
     super.dispose();
@@ -122,56 +125,75 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
     final session = _session;
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
-        title: Text(widget.game.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: [
-          IconButton(
-            tooltip: s.stopGame,
-            icon: const Icon(Icons.stop_rounded),
-            onPressed: () { _clearInput(); Navigator.of(context).maybePop(); },
-          ),
-        ],
-      ),
       body: _error != null
           ? Center(child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Text('${s.playFailed}\n\n$_error', textAlign: TextAlign.center,
+              child: Text('${s.playFailed}\\n\\n$_error', textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white70)),
             ))
           : session == null
               ? const Center(child: CircularProgressIndicator())
-              : Stack(fit: StackFit.expand, children: [
-                  Center(
-                    child: AspectRatio(
-                      aspectRatio: session.aspectRatio,
-                      child: Texture(textureId: session.textureId),
-                    ),
-                  ),
-                  SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                      child: Column(children: [
-                        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          Row(children: [_shoulder('L2', _l2), const SizedBox(width: 6), _shoulder('L1', _l1)]),
-                          Row(children: [_shoulder('R1', _r1), const SizedBox(width: 6), _shoulder('R2', _r2)]),
-                        ]),
-                        const Spacer(),
-                        Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          _directionPad(),
-                          Column(mainAxisSize: MainAxisSize.min, children: [
-                            Row(mainAxisSize: MainAxisSize.min, children: [
-                              _touchButton('SELECT', _select, size: 48, fontSize: 9),
-                              const SizedBox(width: 10),
-                              _touchButton('START', _startButton, size: 48, fontSize: 9),
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    final ratio = session.aspectRatio > 0 ? session.aspectRatio : 4 / 3;
+                    final width = constraints.maxWidth < constraints.maxHeight * ratio
+                        ? constraints.maxWidth
+                        : constraints.maxHeight * ratio;
+                    final height = width / ratio;
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Center(
+                          child: SizedBox(
+                            width: width,
+                            height: height,
+                            child: Texture(textureId: session.textureId),
+                          ),
+                        ),
+                        SafeArea(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                            child: Column(children: [
+                              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                                Row(children: [_shoulder('L2', _l2), const SizedBox(width: 6), _shoulder('L1', _l1)]),
+                                Row(children: [
+                                  _shoulder('R1', _r1),
+                                  const SizedBox(width: 6),
+                                  _shoulder('R2', _r2),
+                                  const SizedBox(width: 10),
+                                  _TouchButton(
+                                    label: 'Ⅱ',
+                                    size: 42,
+                                    fontSize: 18,
+                                    onChanged: (down) {
+                                      if (down) {
+                                        _clearInput();
+                                        Navigator.of(context).maybePop();
+                                      }
+                                    },
+                                  ),
+                                ]),
+                              ]),
+                              const Spacer(),
+                              Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                                _directionPad(),
+                                Column(mainAxisSize: MainAxisSize.min, children: [
+                                  Row(mainAxisSize: MainAxisSize.min, children: [
+                                    _touchButton('SELECT', _select, size: 48, fontSize: 9),
+                                    const SizedBox(width: 10),
+                                    _touchButton('START', _startButton, size: 48, fontSize: 9),
+                                  ]),
+                                  const SizedBox(height: 8),
+                                  _actionPad(),
+                                ]),
+                              ]),
                             ]),
-                            const SizedBox(height: 8),
-                            _actionPad(),
-                          ]),
-                        ]),
-                      ]),
-                    ),
-                  ),
-                ]),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
     );
   }
 }
