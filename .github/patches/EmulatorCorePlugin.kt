@@ -33,9 +33,12 @@ class EmulatorCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private var surface: Surface? = null
     private var activeGamePath: String? = null
 
-    private fun stateFile(path: String): File {
+    private fun stateFile(path: String, slot: Int): File {
+        require(slot in 1..5) { "slot deve estar entre 1 e 5" }
         val key = Integer.toHexString(path.hashCode())
-        return File(File(context.filesDir, "states").apply { mkdirs() }, "$key.state")
+        val dir = File(context.filesDir, "states").apply { mkdirs() }
+        // O slot 1 mantém o nome antigo para preservar o save único da versão anterior.
+        return File(dir, if (slot == 1) "$key.state" else "${key}_slot$slot.state")
     }
 
     private fun exitKey(path: String) = "exit_${Integer.toHexString(path.hashCode())}"
@@ -147,14 +150,28 @@ class EmulatorCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
             "saveState" -> {
                 val path = call.argument<String>("path") ?: return fail(result, "BAD_ARGS", "path ausente")
-                if (!Ps1Native.saveState(stateFile(path).absolutePath)) return fail(result, "SAVE_FAILED", "O núcleo não conseguiu salvar o estado.")
+                val slot = call.argument<Int>("slot") ?: 1
+                if (!Ps1Native.saveState(stateFile(path, slot).absolutePath)) return fail(result, "SAVE_FAILED", "O núcleo não conseguiu salvar o estado.")
                 ok(result, null)
             }
             "loadState" -> {
                 val path = call.argument<String>("path") ?: return fail(result, "BAD_ARGS", "path ausente")
-                val file = stateFile(path)
+                val slot = call.argument<Int>("slot") ?: 1
+                val file = stateFile(path, slot)
                 if (!file.exists()) return fail(result, "NO_SAVE", "Ainda não existe um save para este jogo.")
                 if (!Ps1Native.loadState(file.absolutePath)) return fail(result, "LOAD_STATE_FAILED", "Não foi possível carregar o save.")
+                ok(result, null)
+            }
+            "hasSave" -> {
+                val path = call.argument<String>("path") ?: return fail(result, "BAD_ARGS", "path ausente")
+                val slot = call.argument<Int>("slot") ?: 1
+                ok(result, stateFile(path, slot).exists())
+            }
+            "deleteSave" -> {
+                val path = call.argument<String>("path") ?: return fail(result, "BAD_ARGS", "path ausente")
+                val slot = call.argument<Int>("slot") ?: 1
+                val file = stateFile(path, slot)
+                if (file.exists() && !file.delete()) return fail(result, "DELETE_FAILED", "Não foi possível apagar o save.")
                 ok(result, null)
             }
             "getLastExit" -> {
