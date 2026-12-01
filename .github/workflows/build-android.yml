@@ -64,7 +64,7 @@ jobs:
           cp .github/patches/emulation_screen.dart "$PROJECT_DIR/lib/screens/emulation_screen.dart"
           sed -i "s/^version: .*/version: 0.3.0+3/" "$PROJECT_DIR/pubspec.yaml"
           grep -q "external fun setInput(mask: Int)" "$PROJECT_DIR/android_overlay/kotlin/app/ps1core/Ps1Native.kt"
-          grep -q "RETRO_DEVICE_ID_JOYPAD" "$PROJECT_DIR/android_overlay/cpp/ps1_frontend.cpp"
+          grep -q "RETRO_DEVICE_JOYPAD" "$PROJECT_DIR/android_overlay/cpp/ps1_frontend.cpp"
 
       - name: Preparar SDK Android
         run: |
