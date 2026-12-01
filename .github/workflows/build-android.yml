@@ -9,6 +9,8 @@ on:
       - '.github/patches/EmulatorCorePlugin.kt'
       - '.github/patches/emulator_core.dart'
       - '.github/patches/emulation_screen.dart'
+      - '.github/patches/game_details_screen.dart'
+      - '.github/patches/game_cover.dart'
       - '.github/patches/Ps1Native.kt'
       - '.github/patches/MainActivity.kt'
       - '.github/patches/ps1_frontend.cpp'
@@ -62,7 +64,10 @@ jobs:
           cp .github/patches/ps1_frontend.cpp "$PROJECT_DIR/android_overlay/cpp/ps1_frontend.cpp"
           cp .github/patches/emulator_core.dart "$PROJECT_DIR/lib/emulation/emulator_core.dart"
           cp .github/patches/emulation_screen.dart "$PROJECT_DIR/lib/screens/emulation_screen.dart"
-          sed -i "s/^version: .*/version: 0.3.0+3/" "$PROJECT_DIR/pubspec.yaml"
+          cp .github/patches/game_details_screen.dart "$PROJECT_DIR/lib/screens/game_details_screen.dart"
+          cp .github/patches/game_cover.dart "$PROJECT_DIR/lib/widgets/game_cover.dart"
+          cp .github/patches/game_card.dart "$PROJECT_DIR/lib/widgets/game_card.dart"
+          sed -i "s/^version: .*/version: 0.4.0+4/" "$PROJECT_DIR/pubspec.yaml"
           grep -q "external fun setInput(mask: Int)" "$PROJECT_DIR/android_overlay/kotlin/app/ps1core/Ps1Native.kt"
           grep -q "RETRO_DEVICE_JOYPAD" "$PROJECT_DIR/android_overlay/cpp/ps1_frontend.cpp"
 
@@ -95,6 +100,6 @@ jobs:
       - name: Salvar APK
         uses: actions/upload-artifact@v4
         with:
-          name: playstation-emulator-0.3.0-apk
+          name: playstation-emulator-0.4.0-apk
           path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
