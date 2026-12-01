@@ -6,6 +6,7 @@ on:
     paths:
       - 'playstation_emulator_0.2.0_etapa1.zip'
       - '.github/workflows/build-android.yml'
+      - '.github/patches/EmulatorCorePlugin.kt'
 
 jobs:
   build:
@@ -40,6 +41,12 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Projeto encontrado em: $PROJECT_DIR"
 
+      - name: Aplicar correção de thread da textura Flutter
+        run: |
+          mkdir -p "$PROJECT_DIR/android_overlay/kotlin/app/ps1core"
+          cp .github/patches/EmulatorCorePlugin.kt "$PROJECT_DIR/android_overlay/kotlin/app/ps1core/EmulatorCorePlugin.kt"
+          grep -q 'onMainThread { textures.createSurfaceTexture() }' "$PROJECT_DIR/android_overlay/kotlin/app/ps1core/EmulatorCorePlugin.kt"
+
       - name: Preparar SDK Android
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
@@ -56,6 +63,11 @@ jobs:
           cd "$PROJECT_DIR"
           flutter pub get
 
+      - name: Executar testes Flutter
+        run: |
+          cd "$PROJECT_DIR"
+          flutter test
+
       - name: Compilar APK Android ARM64
         run: |
           cd "$PROJECT_DIR"
@@ -64,6 +76,6 @@ jobs:
       - name: Salvar APK
         uses: actions/upload-artifact@v4
         with:
-          name: playstation-emulator-0.2.0-apk
+          name: playstation-emulator-0.2.1-apk
           path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
