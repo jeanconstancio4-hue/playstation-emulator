@@ -2,6 +2,10 @@ name: Compilar APK Android
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'playstation_emulator_0.2.0_etapa1.zip'
+      - '.github/workflows/build-android.yml'
 
 jobs:
   build:
