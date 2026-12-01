@@ -60,27 +60,131 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
     _core.setInput(next).catchError((Object _) {});
   }
 
-  Future<void> _saveGameState() async {
-    try {
-      await _core.pause();
-      await _core.saveState(widget.game.filePath);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Partida salva com sucesso.')));
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Falha ao salvar: $e')));
-    } finally {
-      if (mounted) await _core.start();
-    }
+  Future<void> _showSaveSlots() async {
+    await _core.pause();
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Saves da partida', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              for (var slot = 1; slot <= 5; slot++)
+                FutureBuilder<bool>(
+                  future: _core.hasSave(widget.game.filePath, slot),
+                  builder: (context, snapshot) {
+                    final exists = snapshot.data ?? false;
+                    return ListTile(
+                      leading: CircleAvatar(child: Text('$slot')),
+                      title: Text('Slot $slot'),
+                      subtitle: Text(snapshot.connectionState != ConnectionState.done
+                          ? 'Verificando…'
+                          : exists ? 'Save disponível' : 'Vazio'),
+                      trailing: Wrap(
+                        spacing: 2,
+                        children: [
+                          IconButton(
+                            tooltip: 'Salvar neste slot',
+                            icon: const Icon(Icons.save_outlined),
+                            onPressed: () async {
+                              try {
+                                await _core.saveState(widget.game.filePath, slot);
+                                if (!mounted) return;
+                                Navigator.of(sheetContext).pop();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Partida salva no slot $slot.')),
+                                );
+                              } catch (e) {
+                                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Não foi possível salvar: $e')),
+                                );
+                              }
+                            },
+                          ),
+                          IconButton(
+                            tooltip: 'Carregar este slot',
+                            icon: const Icon(Icons.play_circle_outline),
+                            onPressed: exists ? () async {
+                              try {
+                                await _core.loadState(widget.game.filePath, slot);
+                                if (!mounted) return;
+                                Navigator.of(sheetContext).pop();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Slot $slot carregado.')),
+                                );
+                              } catch (e) {
+                                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Não foi possível carregar: $e')),
+                                );
+                              }
+                            } : null,
+                          ),
+                          IconButton(
+                            tooltip: 'Apagar este slot',
+                            icon: const Icon(Icons.delete_outline, color: Colors.red),
+                            onPressed: exists ? () async {
+                              final confirm = await showDialog<bool>(
+                                context: context,
+                                builder: (dialogContext) => AlertDialog(
+                                  title: Text('Apagar slot $slot?'),
+                                  content: const Text('Esta ação não pode ser desfeita.'),
+                                  actions: [
+                                    TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+                                    FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Apagar')),
+                                  ],
+                                ),
+                              );
+                              if (confirm == true) {
+                                await _core.deleteSave(widget.game.filePath, slot);
+                                if (mounted) setState(() {});
+                              }
+                            } : null,
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (mounted) await _core.start();
   }
 
-  Future<void> _loadGameState() async {
-    try {
-      await _core.pause();
-      await _core.loadState(widget.game.filePath);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Save carregado.')));
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Falha ao carregar: $e')));
-    } finally {
-      if (mounted) await _core.start();
+  Future<void> _showPauseMenu() async {
+    _clearInput();
+    await _core.pause();
+    if (!mounted) return;
+    final choice = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Jogo pausado'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop('exit'),
+            child: const Text('Sair'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(dialogContext).pop('continue'),
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('Continuar'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (choice == 'exit') {
+      Navigator.of(context).pop();
+    } else {
+      await _core.start();
     }
   }
 
@@ -185,24 +289,17 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
                                   const SizedBox(width: 6),
                                   _shoulder('R2', _r2),
                                   const SizedBox(width: 10),
-                                  PopupMenuButton<String>(
-                                    tooltip: 'Salvar ou carregar partida',
+                                  IconButton(
+                                    tooltip: 'Saves da partida',
+                                    onPressed: _showSaveSlots,
                                     icon: const Icon(Icons.save_outlined, color: Colors.white, size: 27),
-                                    onSelected: (value) => value == 'save' ? _saveGameState() : _loadGameState(),
-                                    itemBuilder: (context) => const [
-                                      PopupMenuItem(value: 'save', child: Text('Salvar partida')),
-                                      PopupMenuItem(value: 'load', child: Text('Carregar save')),
-                                    ],
                                   ),
                                   _TouchButton(
                                     label: 'Ⅱ',
                                     size: 47,
                                     fontSize: 19,
                                     onChanged: (down) {
-                                      if (down) {
-                                        _clearInput();
-                                        Navigator.of(context).maybePop();
-                                      }
+                                      if (down) _showPauseMenu();
                                     },
                                   ),
                                 ]),
