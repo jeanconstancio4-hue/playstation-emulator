@@ -37,11 +37,13 @@ class GameDetailsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(
-                  width: (constraints.maxWidth * .27).clamp(220.0, 290.0),
+                  width: (constraints.maxWidth * .32).clamp(250.0, 340.0),
                   child: Center(
-                    child: AspectRatio(
-                      aspectRatio: 1.55,
-                      child: AnimatedGameCase(title: game.title),
+                    child: _AnimationShowcase(
+                      child: AspectRatio(
+                        aspectRatio: 1.45,
+                        child: AnimatedGameCase(title: game.title),
+                      ),
                     ),
                   ),
                 ),
@@ -58,13 +60,15 @@ class GameDetailsScreen extends StatelessWidget {
             child: Column(
               children: [
                 SizedBox(
-                  width: 230,
-                  child: AspectRatio(
-                    aspectRatio: 1.75,
-                    child: AnimatedGameCase(title: game.title),
+                  width: double.infinity,
+                  child: _AnimationShowcase(
+                    child: AspectRatio(
+                      aspectRatio: 1.45,
+                      child: AnimatedGameCase(title: game.title),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 10),
                 _GameInfo(game: game),
               ],
             ),
@@ -73,6 +77,34 @@ class GameDetailsScreen extends StatelessWidget {
       }),
     );
   }
+}
+
+class _AnimationShowcase extends StatelessWidget {
+  const _AnimationShowcase({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF211936), Color(0xFF100E18)],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFF7655C8).withOpacity(.55)),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF7655C8).withOpacity(.16),
+              blurRadius: 20,
+              spreadRadius: 1,
+            ),
+          ],
+        ),
+        child: child,
+      );
 }
 
 class _GameInfo extends StatelessWidget {
