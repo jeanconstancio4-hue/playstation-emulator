@@ -217,7 +217,7 @@ class _GameCasePainter extends CustomPainter {
         text: label.length > 18 ? '${label.substring(0, 17)}…' : label,
         style: TextStyle(
           color: const Color(0xFFF3EEFF),
-          fontSize: math.max(6, radius * .105),
+          fontSize: math.max(6.0, radius * .105),
           fontWeight: FontWeight.w800,
           shadows: const [Shadow(color: Colors.black87, blurRadius: 3)],
         ),
