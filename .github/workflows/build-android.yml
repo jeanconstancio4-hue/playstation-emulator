@@ -48,6 +48,8 @@ jobs:
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Projeto encontrado em: $PROJECT_DIR"
+          echo "=== REFERENCIAS DO SELETOR DE JOGOS ==="
+          grep -R -n -E "FilePicker|FileType|pickFiles|allowedExtensions" "$PROJECT_DIR/lib" || true
 
       - name: Aplicar correção de thread da textura Flutter
         run: |
@@ -69,7 +71,7 @@ jobs:
           cp .github/patches/game_cover.dart "$PROJECT_DIR/lib/widgets/game_cover.dart"
           cp .github/patches/animated_game_case.dart "$PROJECT_DIR/lib/widgets/animated_game_case.dart"
           sed -i "s/GameCover(format: game.format)/GameCover(format: game.format, title: game.title)/" "$PROJECT_DIR/lib/widgets/game_card.dart"
-          sed -i "s/^version: .*/version: 0.4.2+6/" "$PROJECT_DIR/pubspec.yaml"
+          sed -i "s/^version: .*/version: 0.4.3+7/" "$PROJECT_DIR/pubspec.yaml"
           grep -q "external fun setInput(mask: Int)" "$PROJECT_DIR/android_overlay/kotlin/app/ps1core/Ps1Native.kt"
           grep -q "RETRO_DEVICE_JOYPAD" "$PROJECT_DIR/android_overlay/cpp/ps1_frontend.cpp"
 
@@ -103,6 +105,6 @@ jobs:
       - name: Salvar APK
         uses: actions/upload-artifact@v4
         with:
-          name: playstation-emulator-0.4.2-apk
+          name: playstation-emulator-0.4.3-apk
           path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
