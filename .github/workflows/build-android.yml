@@ -50,6 +50,10 @@ jobs:
           echo "Projeto encontrado em: $PROJECT_DIR"
           echo "=== REFERENCIAS DO SELETOR DE JOGOS ==="
           grep -R -n -E "FilePicker|FileType|pickFiles|allowedExtensions" "$PROJECT_DIR/lib" || true
+          echo "=== FORMATOS CONFIGURADOS ==="
+          cat "$PROJECT_DIR/lib/models/supported_formats.dart"
+          echo "=== SERVICO DE IMPORTACAO ==="
+          cat "$PROJECT_DIR/lib/services/game_import_service.dart"
 
       - name: Aplicar correção de thread da textura Flutter
         run: |
@@ -69,7 +73,6 @@ jobs:
           cp .github/patches/emulation_screen.dart "$PROJECT_DIR/lib/screens/emulation_screen.dart"
           cp .github/patches/game_details_screen.dart "$PROJECT_DIR/lib/screens/game_details_screen.dart"
           cp .github/patches/game_cover.dart "$PROJECT_DIR/lib/widgets/game_cover.dart"
-          cp .github/patches/animated_game_case.dart "$PROJECT_DIR/lib/widgets/animated_game_case.dart"
           sed -i "s/GameCover(format: game.format)/GameCover(format: game.format, title: game.title)/" "$PROJECT_DIR/lib/widgets/game_card.dart"
           sed -i "s/^version: .*/version: 0.4.3+7/" "$PROJECT_DIR/pubspec.yaml"
           grep -q "external fun setInput(mask: Int)" "$PROJECT_DIR/android_overlay/kotlin/app/ps1core/Ps1Native.kt"
