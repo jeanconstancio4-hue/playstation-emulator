@@ -59,7 +59,7 @@ class _Ps1CasePainter extends CustomPainter {
         : progress < .82 ? 1.0 - _phase(.70, .82) : 0.0;
 
     final box = Rect.fromLTWH(w * .17, h * .20, w * .66, h * .60);
-    final corner = Radius.circular(math.max(3.0, h * .025));
+    final corner = Radius.circular(math.max(3.0, h * .025).toDouble());
     final base = RRect.fromRectAndRadius(box, corner);
 
     // Sombra discreta para manter o objeto destacado sem mudar o formato.
@@ -83,7 +83,7 @@ class _Ps1CasePainter extends CustomPainter {
     // Tampa fechada vira uma lombada lateral roxa, como no vídeo de referência.
     if (open < .995) {
       final coverWidth = box.width * (1 - open * .90);
-      final cover = Rect.fromLTWH(box.left, box.top, math.max(1.0, coverWidth), box.height);
+      final cover = Rect.fromLTWH(box.left, box.top, math.max(1.0, coverWidth).toDouble(), box.height);
       final coverPaint = Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
