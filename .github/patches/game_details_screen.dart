@@ -25,19 +25,19 @@ class GameDetailsScreen extends StatelessWidget {
         title: Text(game.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         elevation: 0,
         scrolledUnderElevation: 0,
-        toolbarHeight: 48,
-        titleTextStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        toolbarHeight: 40,
+        titleTextStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       body: LayoutBuilder(builder: (context, constraints) {
         final wide = constraints.maxWidth >= 720;
         if (wide) {
           return Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+            padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(
-                  width: (constraints.maxWidth * .30).clamp(220.0, 330.0),
+                  width: (constraints.maxWidth * .27).clamp(220.0, 290.0),
                   child: Center(
                     child: AspectRatio(
                       aspectRatio: 1.55,
@@ -45,26 +45,26 @@ class GameDetailsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 10),
                 Expanded(child: _GameInfo(game: game, compact: true)),
               ],
             ),
           );
         }
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
           child: ContentWidth(
             maxWidth: 680,
             child: Column(
               children: [
                 SizedBox(
-                  width: 250,
+                  width: 230,
                   child: AspectRatio(
                     aspectRatio: 1.75,
                     child: AnimatedGameCase(title: game.title),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 _GameInfo(game: game),
               ],
             ),
@@ -108,7 +108,7 @@ class _GameInfo extends StatelessWidget {
     final state = context.appState;
     final s = state.strings;
     final details = Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(10),
@@ -192,10 +192,10 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     const style = TextStyle(color: AppColors.charcoal);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SizedBox(
-          width: 100,
+          width: 88,
           child: Text(label, style: const TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w600)),
         ),
         const SizedBox(width: 8),
