@@ -59,6 +59,7 @@ struct State {
   std::thread thread; std::atomic<bool> running{false}, paused{true};
   std::mutex mu; std::mutex coreMu; std::condition_variable cv; AAudioStream* audio = nullptr;
   std::atomic<uint32_t> inputMask{0};
+  std::mutex frameMu; std::vector<uint16_t> lastFrame; int frameW = 0, frameH = 0;
 };
 State g;
 
@@ -97,6 +98,18 @@ bool RETRO_CALLCONV on_env(unsigned cmd, void* data) {
 }
 void RETRO_CALLCONV on_video(const void* data, unsigned w, unsigned h, size_t pitch) {
   if (!data) return;
+  {
+    std::lock_guard<std::mutex> frameLock(g.frameMu);
+    g.frameW = static_cast<int>(w);
+    g.frameH = static_cast<int>(h);
+    g.lastFrame.resize(static_cast<size_t>(w) * h);
+    const auto* frameSrc = static_cast<const uint8_t*>(data);
+    for (unsigned y = 0; y < h; ++y) {
+      std::memcpy(g.lastFrame.data() + static_cast<size_t>(y) * w,
+                  frameSrc + static_cast<size_t>(y) * pitch,
+                  static_cast<size_t>(w) * sizeof(uint16_t));
+    }
+  }
   std::lock_guard<std::mutex> lk(g.winMu);
   if (!g.window) return;
   if (static_cast<int>(w) != g.geomW || static_cast<int>(h) != g.geomH) {
@@ -207,6 +220,28 @@ JNIEXPORT jdoubleArray JNICALL Java_app_ps1core_Ps1Native_videoInfo(JNIEnv* env,
   double w = g.av.geometry.base_width, h = g.av.geometry.base_height;
   double ar = g.av.geometry.aspect_ratio > 0 ? g.av.geometry.aspect_ratio : (h > 0 ? w / h : 4.0 / 3.0);
   jdoubleArray out = env->NewDoubleArray(3); jdouble v[3] = {w, h, ar}; env->SetDoubleArrayRegion(out, 0, 3, v); return out;
+}
+
+JNIEXPORT jintArray JNICALL Java_app_ps1core_Ps1Native_captureFrame(JNIEnv* env, jobject) {
+  std::vector<uint16_t> pixels;
+  int width = 0, height = 0;
+  {
+    std::lock_guard<std::mutex> lock(g.frameMu);
+    width = g.frameW;
+    height = g.frameH;
+    if (width <= 0 || height <= 0 || g.lastFrame.empty()) return nullptr;
+    pixels = g.lastFrame;
+  }
+  const size_t count = pixels.size();
+  if (count > 16000000u) return nullptr;
+  jintArray out = env->NewIntArray(static_cast<jsize>(count + 2));
+  if (!out) return nullptr;
+  std::vector<jint> packed(count + 2);
+  packed[0] = width;
+  packed[1] = height;
+  for (size_t i = 0; i < count; ++i) packed[i + 2] = static_cast<jint>(pixels[i]);
+  env->SetIntArrayRegion(out, 0, static_cast<jsize>(packed.size()), packed.data());
+  return out;
 }
 JNIEXPORT void JNICALL Java_app_ps1core_Ps1Native_start(JNIEnv*, jobject) {
   if (!g.gameLoaded) return;
