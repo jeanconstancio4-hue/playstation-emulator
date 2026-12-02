@@ -6,7 +6,7 @@ import '../state/app_scope.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/content_width.dart';
-import '../widgets/game_cover.dart';
+import '../widgets/animated_game_case.dart';
 import 'emulation_screen.dart';
 
 class GameDetailsScreen extends StatelessWidget {
@@ -35,11 +35,11 @@ class GameDetailsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(
-                  width: (constraints.maxWidth * .28).clamp(220.0, 330.0),
+                  width: (constraints.maxWidth * .34).clamp(260.0, 390.0),
                   child: Center(
                     child: AspectRatio(
-                      aspectRatio: .85,
-                      child: GameCover(format: game.format, title: game.title),
+                      aspectRatio: 1.55,
+                      child: AnimatedGameCase(title: game.title),
                     ),
                   ),
                 ),
@@ -56,10 +56,10 @@ class GameDetailsScreen extends StatelessWidget {
             child: Column(
               children: [
                 SizedBox(
-                  width: 220,
+                  width: 320,
                   child: AspectRatio(
-                    aspectRatio: .85,
-                    child: GameCover(format: game.format, title: game.title),
+                    aspectRatio: 1.55,
+                    child: AnimatedGameCase(title: game.title),
                   ),
                 ),
                 const SizedBox(height: 20),
