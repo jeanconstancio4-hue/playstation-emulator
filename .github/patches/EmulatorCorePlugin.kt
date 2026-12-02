@@ -1,6 +1,7 @@
 package app.ps1core
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -39,6 +40,40 @@ class EmulatorCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         val dir = File(context.filesDir, "states").apply { mkdirs() }
         // O slot 1 mantém o nome antigo para preservar o save único da versão anterior.
         return File(dir, if (slot == 1) "$key.state" else "${key}_slot$slot.state")
+    }
+
+    private fun saveImageFile(path: String, slot: Int): File {
+        val key = Integer.toHexString(path.hashCode())
+        val dir = File(context.filesDir, "states").apply { mkdirs() }
+        return File(dir, "${key}_slot${slot}.png")
+    }
+
+    private fun captureSaveImage(path: String, slot: Int) {
+        val frame = Ps1Native.captureFrame() ?: return
+        if (frame.size < 3) return
+        val width = frame[0]
+        val height = frame[1]
+        if (width <= 0 || height <= 0 || frame.size != 2 + width * height) return
+        val argb = IntArray(width * height)
+        for (i in argb.indices) {
+            val pixel = frame[i + 2] and 0xffff
+            val r5 = (pixel shr 11) and 0x1f
+            val g6 = (pixel shr 5) and 0x3f
+            val b5 = pixel and 0x1f
+            val r = (r5 * 255 + 15) / 31
+            val g = (g6 * 255 + 31) / 63
+            val b = (b5 * 255 + 15) / 31
+            argb[i] = (0xff shl 24) or (r shl 16) or (g shl 8) or b
+        }
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
+        try {
+            bitmap.setPixels(argb, 0, width, 0, 0, width, height)
+            saveImageFile(path, slot).outputStream().use { stream ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+            }
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     private fun exitKey(path: String) = "exit_${Integer.toHexString(path.hashCode())}"
@@ -107,6 +142,7 @@ class EmulatorCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                     "available" to (p != null),
                     "name" to p?.getOrNull(0),
                     "version" to p?.getOrNull(1),
+                    "validExtensions" to p?.getOrNull(2),
                     "abi" to Build.SUPPORTED_ABIS.firstOrNull(),
                 ))
             }
@@ -152,6 +188,7 @@ class EmulatorCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 val path = call.argument<String>("path") ?: return fail(result, "BAD_ARGS", "path ausente")
                 val slot = call.argument<Int>("slot") ?: 1
                 if (!Ps1Native.saveState(stateFile(path, slot).absolutePath)) return fail(result, "SAVE_FAILED", "O núcleo não conseguiu salvar o estado.")
+                captureSaveImage(path, slot)
                 ok(result, null)
             }
             "loadState" -> {
@@ -167,11 +204,18 @@ class EmulatorCorePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 val slot = call.argument<Int>("slot") ?: 1
                 ok(result, stateFile(path, slot).exists())
             }
+            "getSaveImage" -> {
+                val path = call.argument<String>("path") ?: return fail(result, "BAD_ARGS", "path ausente")
+                val slot = call.argument<Int>("slot") ?: 1
+                val image = saveImageFile(path, slot)
+                ok(result, if (image.exists()) image.absolutePath else null)
+            }
             "deleteSave" -> {
                 val path = call.argument<String>("path") ?: return fail(result, "BAD_ARGS", "path ausente")
                 val slot = call.argument<Int>("slot") ?: 1
                 val file = stateFile(path, slot)
                 if (file.exists() && !file.delete()) return fail(result, "DELETE_FAILED", "Não foi possível apagar o save.")
+                saveImageFile(path, slot).delete()
                 ok(result, null)
             }
             "getLastExit" -> {
