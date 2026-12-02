@@ -21,6 +21,7 @@ object Ps1Native {
     external fun setSurface(surface: Surface?)
     external fun loadGame(path: String): Boolean
     external fun videoInfo(): DoubleArray
+    external fun captureFrame(): IntArray?
     external fun start()
     external fun pause()
     external fun setInput(mask: Int)
