@@ -1,11 +1,13 @@
 import 'package:flutter/services.dart';
 
 class EmulatorCoreInfo {
-  const EmulatorCoreInfo({required this.available, this.name, this.version, this.abi});
+  const EmulatorCoreInfo({required this.available, this.name, this.version, this.abi, this.validExtensions});
   final bool available;
   final String? name;
   final String? version;
   final String? abi;
+  final String? validExtensions;
+  List<String> get supportedExtensions => (validExtensions ?? '').split('|').where((e) => e.isNotEmpty).map((e) => e.toLowerCase()).toList(growable: false);
   static const unavailable = EmulatorCoreInfo(available: false);
 }
 
@@ -35,6 +37,7 @@ abstract class EmulatorCore {
   Future<void> loadState(String gamePath, int slot);
   Future<DateTime?> getLastExit(String gamePath);
   Future<bool> hasSave(String gamePath, int slot);
+  Future<String?> getSaveImagePath(String gamePath, int slot);
   Future<void> deleteSave(String gamePath, int slot);
   Future<void> stop();
 }
@@ -60,6 +63,8 @@ class UnavailableEmulatorCore implements EmulatorCore {
   Future<DateTime?> getLastExit(String gamePath) async => null;
   @override
   Future<bool> hasSave(String gamePath, int slot) async => false;
+  @override
+  Future<String?> getSaveImagePath(String gamePath, int slot) async => null;
   @override
   Future<void> deleteSave(String gamePath, int slot) async => _fail();
   @override
@@ -90,6 +95,7 @@ class MethodChannelEmulatorCore implements EmulatorCore {
         name: m['name'] as String?,
         version: m['version'] as String?,
         abi: m['abi'] as String?,
+        validExtensions: m['validExtensions'] as String?,
       );
     } on MissingPluginException {
       return EmulatorCoreInfo.unavailable;
@@ -128,6 +134,8 @@ class MethodChannelEmulatorCore implements EmulatorCore {
   }
   @override
   Future<bool> hasSave(String gamePath, int slot) async => (await _call<bool>('hasSave', {'path': gamePath, 'slot': slot})) ?? false;
+  @override
+  Future<String?> getSaveImagePath(String gamePath, int slot) => _call<String>('getSaveImage', {'path': gamePath, 'slot': slot});
   @override
   Future<void> deleteSave(String gamePath, int slot) => _call<void>('deleteSave', {'path': gamePath, 'slot': slot});
   @override
