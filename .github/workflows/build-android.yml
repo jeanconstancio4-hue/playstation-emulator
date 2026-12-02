@@ -11,6 +11,7 @@ on:
       - '.github/patches/emulation_screen.dart'
       - '.github/patches/game_details_screen.dart'
       - '.github/patches/game_cover.dart'
+      - '.github/patches/animated_game_case.dart'
       - '.github/patches/Ps1Native.kt'
       - '.github/patches/MainActivity.kt'
       - '.github/patches/ps1_frontend.cpp'
@@ -66,6 +67,7 @@ jobs:
           cp .github/patches/emulation_screen.dart "$PROJECT_DIR/lib/screens/emulation_screen.dart"
           cp .github/patches/game_details_screen.dart "$PROJECT_DIR/lib/screens/game_details_screen.dart"
           cp .github/patches/game_cover.dart "$PROJECT_DIR/lib/widgets/game_cover.dart"
+          cp .github/patches/animated_game_case.dart "$PROJECT_DIR/lib/widgets/animated_game_case.dart"
           sed -i "s/GameCover(format: game.format)/GameCover(format: game.format, title: game.title)/" "$PROJECT_DIR/lib/widgets/game_card.dart"
           sed -i "s/^version: .*/version: 0.4.2+6/" "$PROJECT_DIR/pubspec.yaml"
           grep -q "external fun setInput(mask: Int)" "$PROJECT_DIR/android_overlay/kotlin/app/ps1core/Ps1Native.kt"
