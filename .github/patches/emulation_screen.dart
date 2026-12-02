@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -68,92 +70,129 @@ class _EmulationScreenState extends State<EmulationScreen> with WidgetsBindingOb
       isScrollControlled: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Saves da partida', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              for (var slot = 1; slot <= 5; slot++)
-                FutureBuilder<bool>(
-                  future: _core.hasSave(widget.game.filePath, slot),
-                  builder: (context, snapshot) {
-                    final exists = snapshot.data ?? false;
-                    return ListTile(
-                      leading: CircleAvatar(child: Text('$slot')),
-                      title: Text('Slot $slot'),
-                      subtitle: Text(snapshot.connectionState != ConnectionState.done
-                          ? 'Verificando…'
-                          : exists ? 'Save disponível' : 'Vazio'),
-                      trailing: Wrap(
-                        spacing: 2,
-                        children: [
-                          IconButton(
-                            tooltip: 'Salvar neste slot',
-                            icon: const Icon(Icons.save_outlined),
-                            onPressed: () async {
-                              try {
-                                await _core.saveState(widget.game.filePath, slot);
-                                if (!mounted) return;
-                                Navigator.of(sheetContext).pop();
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Partida salva no slot $slot.')),
+          child: SizedBox(
+            height: MediaQuery.of(sheetContext).size.height * .78,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Column(
+                children: [
+                  const Text('Saves da partida', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: ListView.separated(
+                      itemCount: 5,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final slot = index + 1;
+                        return FutureBuilder<bool>(
+                          future: _core.hasSave(widget.game.filePath, slot),
+                          builder: (context, snapshot) {
+                            final exists = snapshot.data ?? false;
+                            return FutureBuilder<String?>(
+                              future: exists
+                                  ? _core.getSaveImagePath(widget.game.filePath, slot)
+                                  : Future<String?>.value(null),
+                              builder: (context, imageSnapshot) {
+                                final imagePath = imageSnapshot.data;
+                                final hasImage = imagePath != null && File(imagePath).existsSync();
+                                return ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                                  leading: hasImage
+                                      ? ClipRRect(
+                                          borderRadius: BorderRadius.circular(6),
+                                          child: Image.file(
+                                            File(imagePath),
+                                            width: 68,
+                                            height: 50,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) => CircleAvatar(child: Text('$slot')),
+                                          ),
+                                        )
+                                      : CircleAvatar(child: Text('$slot')),
+                                  title: Text('Slot $slot'),
+                                  subtitle: Text(snapshot.connectionState != ConnectionState.done
+                                      ? 'Verificando…'
+                                      : exists ? 'Save disponível' : 'Vazio'),
+                                  trailing: Wrap(
+                                    spacing: 0,
+                                    children: [
+                                      IconButton(
+                                        tooltip: 'Salvar neste slot',
+                                        icon: const Icon(Icons.save_outlined),
+                                        onPressed: () async {
+                                          try {
+                                            await _core.saveState(widget.game.filePath, slot);
+                                            if (!mounted) return;
+                                            if (sheetContext.mounted) setSheetState(() {});
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(content: Text('Partida salva no slot $slot.')),
+                                            );
+                                          } catch (e) {
+                                            if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(content: Text('Não foi possível salvar: $e')),
+                                            );
+                                          }
+                                        },
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Carregar este slot',
+                                        icon: const Icon(Icons.play_circle_outline),
+                                        onPressed: exists ? () async {
+                                          try {
+                                            await _core.loadState(widget.game.filePath, slot);
+                                            if (!mounted) return;
+                                            Navigator.of(sheetContext).pop();
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(content: Text('Slot $slot carregado.')),
+                                            );
+                                          } catch (e) {
+                                            if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(content: Text('Não foi possível carregar: $e')),
+                                            );
+                                          }
+                                        } : null,
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Apagar este slot',
+                                        icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                        onPressed: exists ? () async {
+                                          final confirm = await showDialog<bool>(
+                                            context: context,
+                                            builder: (dialogContext) => AlertDialog(
+                                              title: Text('Apagar slot $slot?'),
+                                              content: const Text('Esta ação não pode ser desfeita.'),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () => Navigator.pop(dialogContext, false),
+                                                  child: const Text('Cancelar'),
+                                                ),
+                                                FilledButton(
+                                                  onPressed: () => Navigator.pop(dialogContext, true),
+                                                  child: const Text('Apagar'),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                          if (confirm == true) {
+                                            await _core.deleteSave(widget.game.filePath, slot);
+                                            if (mounted && sheetContext.mounted) setSheetState(() {});
+                                          }
+                                        } : null,
+                                      ),
+                                    ],
+                                  ),
                                 );
-                              } catch (e) {
-                                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Não foi possível salvar: $e')),
-                                );
-                              }
-                            },
-                          ),
-                          IconButton(
-                            tooltip: 'Carregar este slot',
-                            icon: const Icon(Icons.play_circle_outline),
-                            onPressed: exists ? () async {
-                              try {
-                                await _core.loadState(widget.game.filePath, slot);
-                                if (!mounted) return;
-                                Navigator.of(sheetContext).pop();
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Slot $slot carregado.')),
-                                );
-                              } catch (e) {
-                                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Não foi possível carregar: $e')),
-                                );
-                              }
-                            } : null,
-                          ),
-                          IconButton(
-                            tooltip: 'Apagar este slot',
-                            icon: const Icon(Icons.delete_outline, color: Colors.red),
-                            onPressed: exists ? () async {
-                              final confirm = await showDialog<bool>(
-                                context: context,
-                                builder: (dialogContext) => AlertDialog(
-                                  title: Text('Apagar slot $slot?'),
-                                  content: const Text('Esta ação não pode ser desfeita.'),
-                                  actions: [
-                                    TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-                                    FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Apagar')),
-                                  ],
-                                ),
-                              );
-                              if (confirm == true) {
-                                await _core.deleteSave(widget.game.filePath, slot);
-                                if (mounted) setSheetState(() {});
-                              }
-                            } : null,
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-            ],
+                              },
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
         ),
       ),
     );
