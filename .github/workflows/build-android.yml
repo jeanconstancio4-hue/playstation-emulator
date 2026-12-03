@@ -144,6 +144,16 @@ jobs:
           print(f"{replaced} esperas de animação contínua ajustadas nos testes.")
           PY
 
+      - name: Diagnosticar widgets ausentes nos testes
+        if: always()
+        run: |
+          echo "===== TEST WIDGET TEST LINES 1-210 ====="
+          nl -ba "$PROJECT_DIR/test/widget_test.dart" | sed -n '1,210p'
+          echo "===== LIB SOURCE FILES ====="
+          find "$PROJECT_DIR/lib" -maxdepth 3 -type f | sort
+          echo "===== TEST REFERENCES ====="
+          grep -RInE "GameCard|GameDetails|Biblioteca|Favorit|Remover|Excluir|Importar|Adicionar" "$PROJECT_DIR/lib" | head -240 || true
+
       - name: Executar testes Flutter
         run: |
           cd "$PROJECT_DIR"
