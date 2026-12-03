@@ -223,11 +223,11 @@ manifests = list(project.rglob("AndroidManifest.xml"))
 for manifest in manifests:
     manifest_src = manifest.read_text(encoding="utf-8")
     if "android.permission.INTERNET" not in manifest_src:
-        match = re.search(r"<manifest\\b[^>]*>", manifest_src)
-        if not match:
+        end = manifest_src.find(">")
+        if end < 0:
             raise SystemExit(f"ERROR: invalid Android manifest: {manifest}")
-        permission = '\\n    <uses-permission android:name="android.permission.INTERNET" />'
-        manifest_src = manifest_src[:match.end()] + permission + manifest_src[match.end():]
+        permission = '\n    <uses-permission android:name="android.permission.INTERNET" />'
+        manifest_src = manifest_src[:end + 1] + permission + manifest_src[end + 1:]
         manifest.write_text(manifest_src, encoding="utf-8")
 
 # Pass each game's title to every GameCover call in the app, even when the
