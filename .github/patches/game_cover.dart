@@ -24,19 +24,7 @@ class GameCover extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF45454A), AppColors.black],
-              ),
-            ),
-            child: Center(
-              child: FractionallySizedBox(
-                widthFactor: 0.6,
-                child: AspectRatio(aspectRatio: 1, child: DiscIcon()),
-              ),
+          const ColoredBox(color: Colors.transparent),
             ),
           ),
           if (url != null)
@@ -46,26 +34,7 @@ class GameCover extends StatelessWidget {
               filterQuality: FilterQuality.medium,
               errorBuilder: (_, __, ___) => const SizedBox.expand(),
             ),
-          Positioned(
-            right: 8,
-            bottom: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: AppColors.blue,
-                borderRadius: BorderRadius.circular(3),
-              ),
-              child: Text(
-                format,
-                style: const TextStyle(
-                  color: AppColors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1,
-                ),
-              ),
-            ),
-          ),
+          
         ],
       ),
     );

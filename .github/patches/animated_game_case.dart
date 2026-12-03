@@ -12,7 +12,7 @@ class AnimatedGameCase extends StatefulWidget {
 class _AnimatedGameCaseState extends State<AnimatedGameCase>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
-    vsync: this, duration: const Duration(milliseconds: 14500),
+    vsync: this, duration: const Duration(milliseconds: 10500),
   )..repeat();
 
   @override
@@ -36,7 +36,7 @@ class _CasePainter extends CustomPainter {
   final String title;
 
   double phase(double a, double b) =>
-      Curves.easeInOutCubic.transform(((progress-a)/(b-a)).clamp(0.0,1.0));
+      Curves.easeOutCubic.transform(((progress-a)/(b-a)).clamp(0.0,1.0));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -51,12 +51,6 @@ class _CasePainter extends CustomPainter {
     final caseRect=Rect.fromLTWH(w*.12,h*.20,w*.70,h*.60);
     final radius=Radius.circular(math.max(3.0,h*.025));
     final caseR=RRect.fromRectAndRadius(caseRect,radius);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(caseRect.shift(Offset(0,h*.025)),radius),
-      Paint()..color=Colors.black.withOpacity(.24)
-        ..maskFilter=const MaskFilter.blur(BlurStyle.normal,7),
-    );
-
     // Bandeja/base preta, sempre retangular e estável.
     canvas.drawRRect(caseR,Paint()..color=const Color(0xFF111018));
     final inner=caseRect.deflate(math.max(2.0,w*.012));
