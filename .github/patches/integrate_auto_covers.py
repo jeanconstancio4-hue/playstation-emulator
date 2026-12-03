@@ -222,6 +222,9 @@ print("Automatic covers integrated; AnimatedGameCase mounted in Scaffold.body.")
 }
 """
 
+# Persist the appended lookup widget into the generated GameCover source.
+cover.write_text(src, encoding="utf-8")
+
 # The detail screen from animation-integration.zip uses a different GameCover
 # call shape. Mount the animation in Scaffold.body instead of relying on that
 # brittle exact-text replacement.
