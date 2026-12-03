@@ -15,6 +15,7 @@ on:
       - '.github/patches/animated_game_case.dart'
       - '.github/patches/glass_case.dart'
       - '.github/patches/animation-integration.zip'
+      - '.github/patches/integrate_auto_covers.py'
       - '.github/patches/Ps1Native.kt'
       - '.github/patches/MainActivity.kt'
       - '.github/patches/ps1_frontend.cpp'
