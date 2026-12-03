@@ -216,6 +216,38 @@ if "AnimatedGameCase(" not in content:
     raise SystemExit("ERROR: animation widget was not mounted in Scaffold.body")
 details.write_text(content, encoding="utf-8")
 
+
+# Ensure release APKs can fetch remote thumbnail images over HTTPS.
+manifests = list(project.rglob("AndroidManifest.xml"))
+if not manifests:
+    raise SystemExit("ERROR: AndroidManifest.xml not found; cannot enable cover downloads")
+for manifest in manifests:
+    manifest_src = manifest.read_text(encoding="utf-8")
+    if "android.permission.INTERNET" not in manifest_src:
+        match = re.search(r"<manifest\\b[^>]*>", manifest_src)
+        if not match:
+            raise SystemExit(f"ERROR: invalid Android manifest: {manifest}")
+        permission = '\\n    <uses-permission android:name="android.permission.INTERNET" />'
+        manifest_src = manifest_src[:match.end()] + permission + manifest_src[match.end():]
+        manifest.write_text(manifest_src, encoding="utf-8")
+
+# Pass each game's title to every GameCover call in the app, even when the
+# original call has extra arguments or formatting differences.
+for dart_file in (project / "lib").rglob("*.dart"):
+    dart_src = dart_file.read_text(encoding="utf-8")
+    def add_title(match):
+        args = match.group(1)
+        if "title:" in args or "game.title" in args:
+            return match.group(0)
+        if "format: game.format" in args:
+            return "GameCover(" + args.rstrip() + ", title: game.title)"
+        return match.group(0)
+    updated = re.sub(r"GameCover\\s*\\(([^()]*)\\)", add_title, dart_src)
+    if updated != dart_src:
+        dart_file.write_text(updated, encoding="utf-8")
+
+print(f"Internet permission checked in {len(manifests)} Android manifest(s).")
+
 final_cover = cover.read_text(encoding="utf-8")
 final_details = details.read_text(encoding="utf-8")
 if "GlassCasePainter" not in final_cover or "libretro-thumbnails/Sony_-_PlayStation" not in final_cover:
