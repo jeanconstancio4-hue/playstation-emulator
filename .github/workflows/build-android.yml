@@ -129,7 +129,7 @@ jobs:
                   if "await tester.pumpAndSettle();" in line:
                       line = line.replace(
                           "await tester.pumpAndSettle();",
-                          "await tester.pump(const Duration(milliseconds: 500));",
+                          "await tester.pump();\n      for (var frame = 0; frame < 20; frame++) {\n        await tester.pump(const Duration(milliseconds: 100));\n      }",
                       )
                       replaced += 1
               output.append(line)
