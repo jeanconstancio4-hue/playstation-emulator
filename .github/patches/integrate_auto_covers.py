@@ -224,10 +224,10 @@ if not manifests:
 for manifest in manifests:
     manifest_src = manifest.read_text(encoding="utf-8")
     if "android.permission.INTERNET" not in manifest_src:
-        match = re.search(r"<manifest\\b[^>]*>", manifest_src)
+        match = re.search(r"<manifest\b[^>]*>", manifest_src)
         if not match:
             raise SystemExit(f"ERROR: invalid Android manifest: {manifest}")
-        permission = '\\n    <uses-permission android:name="android.permission.INTERNET" />'
+        permission = '\n    <uses-permission android:name="android.permission.INTERNET" />'
         manifest_src = manifest_src[:match.end()] + permission + manifest_src[match.end():]
         manifest.write_text(manifest_src, encoding="utf-8")
 
@@ -242,7 +242,7 @@ for dart_file in (project / "lib").rglob("*.dart"):
         if "format: game.format" in args:
             return "GameCover(" + args.rstrip() + ", title: game.title)"
         return match.group(0)
-    updated = re.sub(r"GameCover\\s*\\(([^()]*)\\)", add_title, dart_src)
+    updated = re.sub(r"GameCover\s*\(([^()]*)\)", add_title, dart_src)
     if updated != dart_src:
         dart_file.write_text(updated, encoding="utf-8")
 
