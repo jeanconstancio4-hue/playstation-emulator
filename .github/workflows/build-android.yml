@@ -76,7 +76,7 @@ jobs:
           cp /tmp/ps1-animation/game_details_screen.dart "$PROJECT_DIR/lib/screens/game_details_screen.dart"
           cp /tmp/ps1-animation/game_cover.dart "$PROJECT_DIR/lib/widgets/game_cover.dart"
           python3 .github/patches/integrate_auto_covers.py "$PROJECT_DIR"
-          sed -i "s/^version: .*/version: 0.5.1+9/" "$PROJECT_DIR/pubspec.yaml"
+          sed -i "s/^version: .*/version: 0.5.1+10/" "$PROJECT_DIR/pubspec.yaml"
           grep -q "AnimatedGameCase" "$PROJECT_DIR/lib/screens/game_details_screen.dart"
           grep -q "GlassCasePainter" "$PROJECT_DIR/lib/widgets/game_cover.dart"
           grep -q "libretro-thumbnails/Sony_-_PlayStation" "$PROJECT_DIR/lib/widgets/game_cover.dart"
