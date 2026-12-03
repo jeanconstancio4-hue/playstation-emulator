@@ -99,8 +99,52 @@ jobs:
           cd "$PROJECT_DIR"
           flutter pub get
 
+      - name: Ajustar testes para widgets com animação contínua
+        run: |
+          python3 - "$PROJECT_DIR/test/widget_test.dart" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          path = Path(sys.argv[1])
+          source = path.read_text(encoding="utf-8")
+          targets = (
+              "importa, favorita e abre detalhes de um jogo",
+              "remove um jogo pela tela de detalhes",
+          )
+          lines = source.splitlines(keepends=True)
+          output = []
+          active = False
+          replaced = 0
+          current = ""
+          for line in lines:
+              if re.search(r"testWidgets\\s*\\(", line):
+                  active = True
+                  current = line
+              elif active:
+                  current += line
+              if active and any(name in current for name in targets):
+                  if "testWidgets" in line and line not in current:
+                      pass
+                  if "await tester.pumpAndSettle();" in line:
+                      line = line.replace(
+                          "await tester.pumpAndSettle();",
+                          "await tester.pump(const Duration(milliseconds: 500));",
+                      )
+                      replaced += 1
+              output.append(line)
+              if active and line.strip() == "});":
+                  active = False
+                  current = ""
+          if replaced < 2:
+              raise SystemExit(
+                  f"Esperava corrigir ao menos 2 esperas nos testes animados; corrigidas: {replaced}"
+              )
+          path.write_text("".join(output), encoding="utf-8")
+          print(f"{replaced} esperas de animação contínua ajustadas nos testes.")
+          PY
+
       - name: Executar testes Flutter
-        continue-on-error: true
         run: |
           cd "$PROJECT_DIR"
           flutter test
