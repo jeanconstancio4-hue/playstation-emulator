@@ -71,8 +71,9 @@ jobs:
           cp .github/patches/game_details_screen.dart "$PROJECT_DIR/lib/screens/game_details_screen.dart"
           cp .github/patches/game_cover.dart "$PROJECT_DIR/lib/widgets/game_cover.dart"
           cp .github/patches/animated_game_case.dart "$PROJECT_DIR/lib/widgets/animated_game_case.dart"
-          unzip -o .github/patches/animation-integration.zip glass_case.dart -d /tmp/ps1-animation
+          unzip -o .github/patches/animation-integration.zip glass_case.dart game_details_screen.dart -d /tmp/ps1-animation
           cp /tmp/ps1-animation/glass_case.dart "$PROJECT_DIR/lib/widgets/glass_case.dart"
+          cp /tmp/ps1-animation/game_details_screen.dart "$PROJECT_DIR/lib/screens/game_details_screen.dart"
           sed -i "s/^version: .*/version: 0.5.0+8/" "$PROJECT_DIR/pubspec.yaml"
           grep -q "AnimatedGameCase" "$PROJECT_DIR/lib/screens/game_details_screen.dart"
           grep -q "GlassCasePainter" "$PROJECT_DIR/lib/widgets/game_cover.dart"
