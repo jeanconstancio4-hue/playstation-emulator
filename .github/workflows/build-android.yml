@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'playstation_emulator_0.2.0_etapa1.zip'
+      - 'playstation_emulator_etapa6.zip'
       - '.github/workflows/build-android.yml'
       - '.github/patches/EmulatorCorePlugin.kt'
       - '.github/patches/emulator_core.dart'
@@ -39,13 +39,13 @@ jobs:
         with:
           channel: stable
 
-      - name: Extrair projeto 0.2.0
+      - name: Extrair projeto da etapa 6
         run: |
-          test -f playstation_emulator_0.2.0_etapa1.zip
-          unzip -o playstation_emulator_0.2.0_etapa1.zip -d projeto
+          test -f playstation_emulator_etapa6.zip
+          unzip -o playstation_emulator_etapa6.zip -d projeto
           PROJECT_DIR="$(dirname "$(find projeto -name pubspec.yaml -print -quit)")"
           if [ -z "$PROJECT_DIR" ] || [ ! -f "$PROJECT_DIR/pubspec.yaml" ]; then
-            echo "Nao foi encontrado pubspec.yaml no ZIP 0.2.0"
+            echo "Nao foi encontrado pubspec.yaml no ZIP da etapa 6"
             find projeto -maxdepth 4 -type f | head -100
             exit 1
           fi
@@ -68,18 +68,17 @@ jobs:
           cp .github/patches/ps1_frontend.cpp "$PROJECT_DIR/android_overlay/cpp/ps1_frontend.cpp"
           cp .github/patches/emulator_core.dart "$PROJECT_DIR/lib/emulation/emulator_core.dart"
           cp .github/patches/emulation_screen.dart "$PROJECT_DIR/lib/screens/emulation_screen.dart"
-          cp .github/patches/game_details_screen.dart "$PROJECT_DIR/lib/screens/game_details_screen.dart"
-          cp .github/patches/game_cover.dart "$PROJECT_DIR/lib/widgets/game_cover.dart"
           cp .github/patches/supported_formats.dart "$PROJECT_DIR/lib/models/supported_formats.dart"
-          sed -i "s/GameCover(format: game.format)/GameCover(format: game.format, title: game.title)/" "$PROJECT_DIR/lib/widgets/game_card.dart"
           cp .github/patches/animated_game_case.dart "$PROJECT_DIR/lib/widgets/animated_game_case.dart"
           unzip -o .github/patches/animation-integration.zip glass_case.dart game_details_screen.dart game_cover.dart -d /tmp/ps1-animation
           cp /tmp/ps1-animation/glass_case.dart "$PROJECT_DIR/lib/widgets/glass_case.dart"
           cp /tmp/ps1-animation/game_details_screen.dart "$PROJECT_DIR/lib/screens/game_details_screen.dart"
           cp /tmp/ps1-animation/game_cover.dart "$PROJECT_DIR/lib/widgets/game_cover.dart"
+          python3 .github/patches/integrate_auto_covers.py "$PROJECT_DIR"
           sed -i "s/^version: .*/version: 0.5.1+9/" "$PROJECT_DIR/pubspec.yaml"
           grep -q "AnimatedGameCase" "$PROJECT_DIR/lib/screens/game_details_screen.dart"
           grep -q "GlassCasePainter" "$PROJECT_DIR/lib/widgets/game_cover.dart"
+          grep -q "libretro-thumbnails/Sony_-_PlayStation" "$PROJECT_DIR/lib/widgets/game_cover.dart"
           grep -q "external fun setInput(mask: Int)" "$PROJECT_DIR/android_overlay/kotlin/app/ps1core/Ps1Native.kt"
           grep -q "RETRO_DEVICE_JOYPAD" "$PROJECT_DIR/android_overlay/cpp/ps1_frontend.cpp"
 
