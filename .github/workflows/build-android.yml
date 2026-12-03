@@ -193,3 +193,5 @@ jobs:
           name: playstation-emulator-0.5.1-apk
           path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
+
+# Manifest INTERNET injection uses a real newline.
