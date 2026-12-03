@@ -185,7 +185,7 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           echo "Iniciando Flutter/Gradle com log detalhado; limite de 25 minutos."
-          timeout --signal=TERM --kill-after=60s 25m flutter build apk --debug --target-platform android-arm64 --no-pub --verbose
+          timeout --signal=TERM --kill-after=60s 25m flutter build apk --debug --target-platform android-arm64
 
       - name: Salvar APK
         uses: actions/upload-artifact@v4
