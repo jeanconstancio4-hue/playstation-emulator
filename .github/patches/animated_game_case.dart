@@ -102,20 +102,25 @@ class _CasePainter extends CustomPainter {
     final r=h*.235;
     final center=Offset(caseRect.center.dx+w*.43*eject,caseRect.center.dy);
     final discRect=Rect.fromCircle(center:center,radius:r);
-    canvas.drawCircle(center,r,Paint()..shader=const RadialGradient(
+    // Rotaciona o disco continuamente em torno do próprio centro.
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(progress * math.pi * 2);
+    canvas.drawCircle(Offset.zero,r,Paint()..shader=const RadialGradient(
       colors:[Color(0xFF171322),Color(0xFF6C50B8),Color(0xFFD0C0FF),Color(0xFF8062D7),Color(0xFF38245F)],
       stops:[0,.13,.38,.76,1],
-    ).createShader(discRect));
-    canvas.drawCircle(center,r*.94,Paint()..color=const Color(0xFFE2D8FF)
+    ).createShader(Rect.fromCircle(center:Offset.zero,radius:r)));
+    canvas.drawCircle(Offset.zero,r*.94,Paint()..color=const Color(0xFFE2D8FF)
       ..style=PaintingStyle.stroke..strokeWidth=math.max(1.0,w*.003));
-    canvas.drawCircle(center,r*.18,Paint()..color=const Color(0xFF17131F));
-    canvas.drawCircle(center,r*.105,Paint()..color=const Color(0xFFDCD3F2));
+    canvas.drawCircle(Offset.zero,r*.18,Paint()..color=const Color(0xFF17131F));
+    canvas.drawCircle(Offset.zero,r*.105,Paint()..color=const Color(0xFFDCD3F2));
     final label=TextPainter(
       text:TextSpan(text:title,style:TextStyle(color:Colors.white.withOpacity(.88),
         fontSize:math.max(4.0,h*.025),fontWeight:FontWeight.w500)),
       textDirection:TextDirection.ltr,maxLines:1,ellipsis:'…',
     )..layout(maxWidth:r*1.45);
-    label.paint(canvas,Offset(center.dx-label.width/2,center.dy+r*.28));
+    label.paint(canvas,Offset(-label.width/2,r*.28));
+    canvas.restore();
   }
 
   @override
