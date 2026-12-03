@@ -92,10 +92,9 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           bash tools/prepare_android.sh
-          python3 - "$PROJECT_DIR" <<'PY'
+          python3 - <<'PY'
           from pathlib import Path
-          import sys
-          project = Path(sys.argv[1])
+          project = Path.cwd()
           manifests = list(project.rglob("AndroidManifest.xml"))
           if not manifests:
               raise SystemExit("AndroidManifest.xml nao foi gerado por prepare_android.sh")
@@ -105,7 +104,7 @@ jobs:
                   end = source.find(">")
                   if end < 0:
                       raise SystemExit(f"Manifesto Android invalido: {path}")
-                  source = source[:end + 1] + '\\n    <uses-permission android:name="android.permission.INTERNET" />' + source[end + 1:]
+                  source = source[:end + 1] + '\n    <uses-permission android:name="android.permission.INTERNET" />' + source[end + 1:]
                   path.write_text(source, encoding="utf-8")
           print(f"Permissao INTERNET confirmada em {len(manifests)} manifesto(s).")
           PY
