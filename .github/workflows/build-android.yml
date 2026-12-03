@@ -70,6 +70,8 @@ jobs:
           cp .github/patches/emulation_screen.dart "$PROJECT_DIR/lib/screens/emulation_screen.dart"
           cp .github/patches/game_details_screen.dart "$PROJECT_DIR/lib/screens/game_details_screen.dart"
           cp .github/patches/game_cover.dart "$PROJECT_DIR/lib/widgets/game_cover.dart"
+          cp .github/patches/supported_formats.dart "$PROJECT_DIR/lib/models/supported_formats.dart"
+          sed -i "s/GameCover(format: game.format)/GameCover(format: game.format, title: game.title)/" "$PROJECT_DIR/lib/widgets/game_card.dart"
           cp .github/patches/animated_game_case.dart "$PROJECT_DIR/lib/widgets/animated_game_case.dart"
           unzip -o .github/patches/animation-integration.zip glass_case.dart game_details_screen.dart game_cover.dart -d /tmp/ps1-animation
           cp /tmp/ps1-animation/glass_case.dart "$PROJECT_DIR/lib/widgets/glass_case.dart"
