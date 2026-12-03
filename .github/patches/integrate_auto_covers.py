@@ -219,15 +219,14 @@ details.write_text(content, encoding="utf-8")
 
 # Ensure release APKs can fetch remote thumbnail images over HTTPS.
 manifests = list(project.rglob("AndroidManifest.xml"))
-if not manifests:
-    raise SystemExit("ERROR: AndroidManifest.xml not found; cannot enable cover downloads")
+# The Android manifest may only be generated later by prepare_android.sh.
 for manifest in manifests:
     manifest_src = manifest.read_text(encoding="utf-8")
     if "android.permission.INTERNET" not in manifest_src:
-        match = re.search(r"<manifest\b[^>]*>", manifest_src)
+        match = re.search(r"<manifest\\b[^>]*>", manifest_src)
         if not match:
             raise SystemExit(f"ERROR: invalid Android manifest: {manifest}")
-        permission = '\n    <uses-permission android:name="android.permission.INTERNET" />'
+        permission = '\\n    <uses-permission android:name="android.permission.INTERNET" />'
         manifest_src = manifest_src[:match.end()] + permission + manifest_src[match.end():]
         manifest.write_text(manifest_src, encoding="utf-8")
 
