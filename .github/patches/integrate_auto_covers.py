@@ -12,21 +12,21 @@ src = cover.read_text(encoding="utf-8")
 if "class GameCover" not in src or "GlassCasePainter" not in src:
     raise SystemExit("ERROR: original GlassCasePainter integration is missing; no change applied.")
 
-ctor = re.search(r"const\\s+GameCover\\s*\\(\\s*\\{([^}]*)\\}\\s*\\)\\s*;", src)
+ctor = re.search(r"const\s+GameCover\s*\(\s*\{([^}]*)\}\s*\)\s*;", src)
 if not ctor:
     raise SystemExit("ERROR: GameCover constructor not recognized; no change applied.")
 args = ctor.group(1)
 if "this.title" not in args:
     new_args = args.rstrip().rstrip(",") + ", this.title"
     src = src[:ctor.start(1)] + new_args + src[ctor.end(1):]
-if not re.search(r"final\\s+String\\?\\s+title\\s*;", src):
-    field = re.search(r"final\\s+String\\s+format\\s*;", src)
+if not re.search(r"final\s+String\?\s+title\s*;", src):
+    field = re.search(r"final\s+String\s+format\s*;", src)
     if not field:
         raise SystemExit("ERROR: format field not found; no change applied.")
-    src = src[:field.end()] + "\\n  final String? title;" + src[field.end():]
+    src = src[:field.end()] + "\n  final String? title;" + src[field.end():]
 
 if "libretro-thumbnails/Sony_-_PlayStation" not in src:
-    stack = re.search(r"Stack\\s*\\([\\s\\S]*?children\\s*:\\s*\\[", src)
+    stack = re.search(r"Stack\s*\([\s\S]*?children\s*:\s*\[", src)
     if not stack:
         raise SystemExit("ERROR: Stack layers for the animated cover were not found; no change applied.")
     insert_at = stack.end()
@@ -51,7 +51,7 @@ for rel in ("lib/widgets/game_card.dart", "lib/screens/game_details_screen.dart"
         raise SystemExit("ERROR: expected source file missing: " + rel)
     content = path.read_text(encoding="utf-8")
     content, count = re.subn(
-        r"GameCover\\(\\s*format:\\s*game\\.format\\s*\\)",
+        r"GameCover\(\s*format:\s*game\.format\s*\)",
         "GameCover(format: game.format, title: game.title)",
         content,
     )
