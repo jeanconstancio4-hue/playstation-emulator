@@ -118,7 +118,7 @@ jobs:
           replaced = 0
           current = ""
           for line in lines:
-              if re.search(r"testWidgets\\s*\\(", line):
+              if re.search(r"testWidgets\s*\(", line):
                   active = True
                   current = line
               elif active:
